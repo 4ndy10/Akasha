@@ -22,7 +22,7 @@ export default async function handler(req, res) {
   }
 
   const { subphases } = readServerData('subphases.json');
-  const unlockedSet = getUnlockedIds(req, session.usuario, subphases);
+  const unlockedSet = getUnlockedIds(req, session, subphases);
   if (unlockedSet.size < subphases.length) {
     return sendJson(res, 403, {
       error: 'Debes desbloquear todas las subfases antes de enviar el cierre.',

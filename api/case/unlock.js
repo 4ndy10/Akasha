@@ -2,6 +2,7 @@ import { buildCaseState, getUnlockedIds } from '../../server/case-state.js';
 import {
   appendSetCookie,
   getSession,
+  isStaff,
   normalizeKey,
   readJsonBody,
   readServerData,
@@ -29,7 +30,7 @@ export default async function handler(req, res) {
   }
 
   const { subphases } = readServerData('subphases.json');
-  const unlockedSet = getUnlockedIds(req, session.usuario, subphases);
+  const unlockedSet = getUnlockedIds(req, session, subphases);
   const next = subphases.find((sp) => !unlockedSet.has(sp.id));
 
   if (!next) {
@@ -40,7 +41,7 @@ export default async function handler(req, res) {
     });
   }
 
-  if (next.releaseAt && Date.parse(next.releaseAt) > Date.now()) {
+  if (!isStaff(session) && next.releaseAt && Date.parse(next.releaseAt) > Date.now()) {
     return sendJson(res, 403, {
       error: 'Esta subfase aún no está habilitada por calendario.',
       releaseAt: next.releaseAt,

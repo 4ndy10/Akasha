@@ -128,11 +128,19 @@ export async function readJsonBody(req, maxBytes = 16384) {
   return JSON.parse(raw);
 }
 
+export function normalizeRole(rol) {
+  return rol === 'staff' ? 'staff' : 'participante';
+}
+
+export function isStaff(session) {
+  return session?.rol === 'staff';
+}
+
 export function getSession(req) {
   const cookies = parseCookies(req);
   const payload = verifyToken(cookies.akasha_session);
   if (!payload?.usuario) return null;
-  return payload;
+  return { ...payload, rol: normalizeRole(payload.rol) };
 }
 
 export function normalizeKey(input) {

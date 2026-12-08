@@ -16,6 +16,7 @@ export default async function handler(req, res) {
       faccion: session.faccion,
       nombreVisible: session.nombreVisible,
       avatar: session.avatar || null,
+      rol: session.rol,
     },
   });
 }

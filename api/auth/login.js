@@ -3,6 +3,7 @@ import {
   checkLoginBackoff,
   clearLoginFailures,
   getClientKey,
+  normalizeRole,
   parseCookies,
   readJsonBody,
   readServerData,
@@ -58,6 +59,7 @@ export default async function handler(req, res) {
     faccion: account.faccion,
     nombreVisible: account.nombreVisible,
     avatar: account.avatar || null,
+    rol: normalizeRole(account.rol),
   };
 
   const token = signToken(user, 60 * 60 * 8);

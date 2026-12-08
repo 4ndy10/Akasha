@@ -110,6 +110,7 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
                     }
                   </ul>
                   ${renderUnlockFormHtml(caseState.nextLocked)}
+                  ${renderStaffNoticeHtml(user, caseState)}
                 </div>
 
                 <div class="left-index" data-role="left-index"></div>
@@ -532,6 +533,14 @@ function renderUnlockFormHtml(nextLocked) {
       <p class="inline-note" data-role="unlock-feedback" aria-live="polite"></p>
     </form>
   `;
+}
+
+function renderStaffNoticeHtml(user, caseState) {
+  if (user.rol !== 'staff') return '';
+  const ahead = caseState.staffAheadSubphases || [];
+  if (!ahead.length) return '';
+  const titles = ahead.map((sp) => sp.titulo).join(', ');
+  return `<p class="muted small">Vista de staff: subfases adelantadas respecto al calendario (${escapeHtml(titles)}).</p>`;
 }
 
 function getInitials(name) {

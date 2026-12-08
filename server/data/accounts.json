@@ -1,33 +1,21 @@
 {
-  "_nota": "Padrón privado en servidor — nunca exponer al cliente. Usar: node server/hash-account.js <Usuario> <3digitos>",
+  "_nota": "Padrón privado en servidor — nunca exponer al cliente. Usar: node server/hash-account.js <Usuario> <3digitos> [participante|staff]",
   "accounts": [
     {
-      "usuario": "FirefliesGaming2032",
+      "usuario": "StaffElaris2032",
+      "faccion": "Taller",
+      "nombreVisible": "Staff",
+      "rol": "staff",
+      "avatar": null,
+      "hash": "scrypt:1e9b91bb7499102348610ca3575dcdd4:030c84d3ab1322c98a9ae61999ae9fc731635b245019de870d008d162819fcaffff08cd7c492f30e728e33aa1acfc5741b2a69c8169fdb18555cd5eba56f7f07"
+    },
+    {
+      "usuario": "PruebaPiloto2032",
       "faccion": "Fireflies",
-      "nombreVisible": "Gaming",
-      "avatar": "/assets/retratos/gaming.webp",
-      "hash": "scrypt:a7857a4cb2b30ccd734ffce6b1a7fae4:446b4261ef03672ebba917881327fb0bc919d59fd14ebf35ca9329ca9f8a2778cbae252094ebc66ffdee23d47846e66514688df9c5777073fec8f20f5d978879"
-    },
-    {
-      "usuario": "LumoniPhainon2032",
-      "faccion": "Lumoni",
-      "nombreVisible": "Phainon",
-      "avatar": "/assets/retratos/phainon.webp",
-      "hash": "scrypt:c23bdab9219b009d2f48025913537966:24f9560ecaddcf69c0807d0d65b5e19cb136210bf66e1c74a8baaba769ab65e300b4a62b61adcc5ea7757e98f4b5b9a0473a9716fd42c141cb26a7070c8d3c9b"
-    },
-    {
-      "usuario": "LumoniTaller2032",
-      "faccion": "Lumoni",
-      "nombreVisible": "Enlace Taller (prueba)",
+      "nombreVisible": "Piloto",
+      "rol": "participante",
       "avatar": null,
-      "hash": "scrypt:3b1adae5516c868ce2b9ab5c435e2254:a50465f414f59f2f56871c8a83926d30584597c81e4055b598225f75cd978692"
-    },
-    {
-      "usuario": "LostwingsNorte2032",
-      "faccion": "Lostwings",
-      "nombreVisible": "Ruta Norte (prueba)",
-      "avatar": null,
-      "hash": "scrypt:db83d9909d75013cf6273ca57d5aa6aa:c5c5e6e34a5a14693dffb143d32a17ff4184c4ac84797235a9bdda0655177a9e"
+      "hash": "scrypt:7373a54b6bcb45a35fb0b180566d8ed6:9a14d06e186de1bebbb7b18b930516213bdf930112e812f3ba2b67be98d524c59bd7e2b50bac02badbd64c9b2dd511fb15d0213748d2bd265c732d7faa418732"
     }
   ]
 }

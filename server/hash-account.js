@@ -1,12 +1,18 @@
-import { hashScryptPassword } from './lib.js';
+import { hashScryptPassword, normalizeRole } from './lib.js';
 
-const [, , usuario, digitos] = process.argv;
+const [, , usuario, digitos, rolArg] = process.argv;
+const validRoles = new Set(['participante', 'staff']);
 
-if (!usuario || !/^\d{3}$/.test(digitos || '')) {
-  console.error('Uso: node server/hash-account.js <Usuario> <3digitos>');
-  console.error('Ejemplo: node server/hash-account.js FirefliesGaming2032 104');
+if (!usuario || !/^\d{3}$/.test(digitos || '') || (rolArg && !validRoles.has(rolArg))) {
+  console.error('Uso: node server/hash-account.js <Usuario> <3digitos> [participante|staff]');
+  console.error('Ejemplo: node server/hash-account.js FirefliesGaming2032 010 staff');
   process.exit(1);
 }
 
-const password = `${usuario}_${digitos}`;
-console.log(hashScryptPassword(password));
+const hash = hashScryptPassword(`${usuario}_${digitos}`);
+
+if (rolArg) {
+  console.log(JSON.stringify({ usuario, rol: normalizeRole(rolArg), hash }, null, 2));
+} else {
+  console.log(hash);
+}

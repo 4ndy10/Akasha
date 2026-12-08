@@ -7,6 +7,7 @@ import loginHandler from '../api/auth/login.js';
 import logoutHandler from '../api/auth/logout.js';
 import sessionHandler from '../api/auth/session.js';
 import closeHandler from '../api/case/close.js';
+import staffInspectHandler from '../api/case/staff-inspect.js';
 import stateHandler from '../api/case/state.js';
 import unlockHandler from '../api/case/unlock.js';
 import {
@@ -61,31 +62,37 @@ assert.match(syntheticHash, /^scrypt:[0-9a-f]{32}:[0-9a-f]{128}$/);
 assert.equal(verifyScryptPassword('SyntheticUser2032_000', syntheticHash), true);
 assert.equal(verifyScryptPassword('SyntheticUser2032_999', syntheticHash), false);
 
-const tok = signToken({ usuario: 'SyntheticUser2032' }, 60);
+const tok = signToken({ usuario: 'SyntheticUser2032', rol: 'participante' }, 60);
 assert.equal(verifyToken(tok)?.usuario, 'SyntheticUser2032');
 assert.equal(verifyToken(tok.slice(0, -2) + 'xx'), null);
 
 // 3. Real accounts.json structure check (no cleartext passwords checked here)
 const realAccounts = readServerData('accounts.json').accounts;
-const gaming = realAccounts.find((a) => a.usuario === 'FirefliesGaming2032');
-const phainon = realAccounts.find((a) => a.usuario === 'LumoniPhainon2032');
-assert.ok(gaming && gaming.faccion === 'Fireflies' && gaming.nombreVisible === 'Gaming');
-assert.equal(gaming.avatar, '/assets/retratos/gaming.webp');
-assert.match(gaming.hash, /^scrypt:[0-9a-f]{32}:[0-9a-f]{128}$/);
-assert.ok(phainon && phainon.faccion === 'Lumoni' && phainon.nombreVisible === 'Phainon');
-assert.equal(phainon.avatar, '/assets/retratos/phainon.webp');
-assert.match(phainon.hash, /^scrypt:[0-9a-f]{32}:[0-9a-f]{128}$/);
-assert.notEqual(gaming.hash.split(':')[1], phainon.hash.split(':')[1], 'Each account must have a unique salt');
+assert.equal(realAccounts.length, 2, 'accounts.json should hold only the 2 configured test accounts');
+const staffAcc = realAccounts.find((a) => a.usuario === 'StaffElaris2032');
+const pilotoAcc = realAccounts.find((a) => a.usuario === 'PruebaPiloto2032');
+assert.ok(staffAcc && staffAcc.rol === 'staff' && staffAcc.nombreVisible === 'Staff');
+assert.equal(staffAcc.faccion, 'Taller');
+assert.match(staffAcc.hash, /^scrypt:[0-9a-f]{32}:[0-9a-f]{128}$/);
+assert.ok(pilotoAcc && pilotoAcc.rol === 'participante' && pilotoAcc.nombreVisible === 'Piloto');
+assert.equal(pilotoAcc.faccion, 'Fireflies');
+assert.match(pilotoAcc.hash, /^scrypt:[0-9a-f]{32}:[0-9a-f]{128}$/);
+assert.notEqual(staffAcc.hash.split(':')[1], pilotoAcc.hash.split(':')[1], 'Each account must have a unique salt');
 
 // 4. Preserve 0.png EXIF chunk check
 const png0 = fs.readFileSync('public/assets/evidencias/0.png');
 assert.ok(png0.includes(Buffer.from('eXIf')), '0.png must keep its eXIf chunk');
 
-// 5. End-to-end serverless flow using ephemeral accounts in os.tmpdir()
+// 5. End-to-end serverless flow using ephemeral accounts & future releaseAt in os.tmpdir()
 const tmpDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'akasha-verify-'));
 try {
-  fs.copyFileSync('server/data/subphases.json', path.join(tmpDataDir, 'subphases.json'));
+  const futureIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+  const baseSubphases = JSON.parse(fs.readFileSync('server/data/subphases.json', 'utf8'));
+  // Set subfase-2 to a future releaseAt for staff vs participant verification
+  baseSubphases.subphases[1].releaseAt = futureIso;
+  fs.writeFileSync(path.join(tmpDataDir, 'subphases.json'), JSON.stringify(baseSubphases));
   fs.copyFileSync('server/data/closure.json', path.join(tmpDataDir, 'closure.json'));
+
   fs.writeFileSync(
     path.join(tmpDataDir, 'accounts.json'),
     JSON.stringify({
@@ -98,11 +105,12 @@ try {
           hash: hashScryptPassword('FirefliesUno2032_111'),
         },
         {
-          usuario: 'LumoniDos2032',
+          usuario: 'LumoniStaff2032',
           faccion: 'Lumoni',
-          nombreVisible: 'Dos',
+          nombreVisible: 'Staff Dos',
           avatar: '/assets/retratos/dos.webp',
-          hash: hashScryptPassword('LumoniDos2032_222'),
+          rol: 'staff',
+          hash: hashScryptPassword('LumoniStaff2032_222'),
         },
       ],
     }),
@@ -115,12 +123,14 @@ try {
     return [...jar.entries()].map(([k, v]) => `${k}=${v}`).join('; ');
   }
 
-  async function callHandler(handler, { method = 'GET', body = null } = {}) {
+  async function callHandler(handler, { method = 'GET', body = null, headers: extraHeaders = {}, url = '/' } = {}) {
     const payload = body ? JSON.stringify(body) : '';
     const req = Readable.from(payload ? [Buffer.from(payload, 'utf8')] : []);
     req.method = method;
+    req.url = url;
     req.headers = {
       'content-type': 'application/json',
+      ...extraHeaders,
       ...(jar.size ? { cookie: cookieHeader() } : {}),
     };
     req.socket = { remoteAddress: '127.0.0.1' };
@@ -156,49 +166,108 @@ try {
     return { status: res.statusCode, text, json: text ? JSON.parse(text) : null, setCookies: list };
   }
 
-  // Unauthenticated session & state fail closed
+  // Unauthenticated endpoints fail closed
   assert.equal((await callHandler(sessionHandler)).status, 401);
   assert.equal((await callHandler(stateHandler)).status, 401);
+  assert.equal((await callHandler(staffInspectHandler)).status, 401);
 
   // Invalid credentials -> 401
-  const badLogin = await callHandler(loginHandler, {
-    method: 'POST',
-    body: { usuario: 'FirefliesUno2032', password: 'FirefliesUno2032_999' },
-  });
-  assert.equal(badLogin.status, 401);
+  assert.equal(
+    (
+      await callHandler(loginHandler, {
+        method: 'POST',
+        body: { usuario: 'FirefliesUno2032', password: 'FirefliesUno2032_999' },
+      })
+    ).status,
+    401,
+  );
 
-  // Login User A
-  const loginA = await callHandler(loginHandler, {
+  // --- Normal participant flow with future releaseAt ---
+  const loginPart = await callHandler(loginHandler, {
     method: 'POST',
     body: { usuario: 'FirefliesUno2032', password: 'FirefliesUno2032_111' },
   });
-  assert.equal(loginA.status, 200);
-  assert.equal(loginA.json.user.faccion, 'Fireflies');
-  assert.equal('hash' in loginA.json.user, false);
+  assert.equal(loginPart.status, 200);
+  assert.equal(loginPart.json.user.rol, 'participante');
+  assert.equal('hash' in loginPart.json.user, false);
 
-  // Unlock subphase 2 for User A and verify cookie carries usuario
-  const u2 = await callHandler(unlockHandler, {
+  const sessPart = await callHandler(sessionHandler);
+  assert.equal(sessPart.status, 200);
+  assert.equal(sessPart.json.user.rol, 'participante');
+
+  const stPart = await callHandler(stateHandler, {
+    url: '/api/case/state?rol=staff',
+    headers: { 'x-role': 'staff' },
+  });
+  assert.equal(stPart.status, 200);
+  assert.equal(stPart.json.nextLocked.releasedNow, false, 'Participant must see future subphase blocked by releaseAt');
+  assert.equal('staffAheadSubphases' in stPart.json, false, 'Participant must not receive staff metadata');
+
+  // Participant cannot unlock future subphase even with valid key and spoofed headers/query
+  const blockedUnlock = await callHandler(unlockHandler, {
+    method: 'POST',
+    url: '/api/case/unlock?rol=staff',
+    headers: { 'x-role': 'staff' },
+    body: { key: 'REVISAR PERIMETRO' },
+  });
+  assert.equal(blockedUnlock.status, 403);
+
+  // Participant cannot access staff-inspect endpoint
+  const deniedInspect = await callHandler(staffInspectHandler, {
+    url: '/api/case/staff-inspect?rol=staff',
+    headers: { 'x-role': 'staff' },
+  });
+  assert.equal(deniedInspect.status, 403);
+
+  // --- Staff flow with future releaseAt ---
+  const loginStaff = await callHandler(loginHandler, {
+    method: 'POST',
+    body: { usuario: 'LumoniStaff2032', password: 'LumoniStaff2032_222' },
+  });
+  assert.equal(loginStaff.status, 200);
+  assert.equal(loginStaff.json.user.rol, 'staff');
+
+  // Staff read-only inspect returns all future subphases without modifying cookies
+  const inspectRes = await callHandler(staffInspectHandler);
+  assert.equal(inspectRes.status, 200);
+  assert.equal(inspectRes.setCookies.length, 0, 'staff-inspect must not mutate cookies');
+  assert.equal(inspectRes.json.subphases.length, 3);
+  assert.equal(inspectRes.json.subphases[1].isFutureByCalendar, true);
+
+  // Staff state ignores releaseAt and surfaces discreet staffAheadSubphases list
+  const stStaff = await callHandler(stateHandler);
+  assert.equal(stStaff.status, 200);
+  assert.equal(stStaff.json.nextLocked.releasedNow, true, 'Staff must bypass future releaseAt');
+  assert.equal(stStaff.json.staffAheadSubphases.length, 1);
+  assert.equal(stStaff.json.staffAheadSubphases[0].id, 'subfase-2');
+
+  // Staff still follows real key-based unlock flow (wrong key -> 400, right key -> 200)
+  assert.equal(
+    (await callHandler(unlockHandler, { method: 'POST', body: { key: 'CLAVE FALSA' } })).status,
+    400,
+  );
+  const u2Staff = await callHandler(unlockHandler, {
     method: 'POST',
     body: { key: 'revisar perímetro' },
   });
-  assert.equal(u2.status, 200);
-  assert.equal(u2.json.state.unlockedSubphases.length, 2);
+  assert.equal(u2Staff.status, 200);
+  assert.equal(u2Staff.json.state.unlockedSubphases.length, 2);
   const progressPayload = verifyToken(decodeURIComponent(jar.get('akasha_progress')));
-  assert.equal(progressPayload?.usuario, 'FirefliesUno2032');
+  assert.equal(progressPayload?.usuario, 'LumoniStaff2032');
 
-  // Switch to User B in the same browser -> progress cookie must be discarded
-  const loginB = await callHandler(loginHandler, {
+  // Switching back to participant discards staff's akasha_progress cookie
+  const switchBack = await callHandler(loginHandler, {
     method: 'POST',
-    body: { usuario: 'LumoniDos2032', password: 'LumoniDos2032_222' },
+    body: { usuario: 'FirefliesUno2032', password: 'FirefliesUno2032_111' },
   });
-  assert.equal(loginB.status, 200);
-  assert.equal(jar.has('akasha_progress'), false, 'Progress cookie from User A must be discarded on User B login');
+  assert.equal(switchBack.status, 200);
+  assert.equal(jar.has('akasha_progress'), false, 'Switching accounts must discard previous akasha_progress cookie');
 
-  const stB = await callHandler(stateHandler);
-  assert.equal(stB.status, 200);
-  assert.equal(stB.json.unlockedSubphases.length, 1);
-
-  // Unlock subphase 2 & 3 for User B, verify cooldown cookie and signed ticket
+  // Log back in as staff to complete subphase 3, cooldown cookie, and signed ticket
+  await callHandler(loginHandler, {
+    method: 'POST',
+    body: { usuario: 'LumoniStaff2032', password: 'LumoniStaff2032_222' },
+  });
   assert.equal(
     (await callHandler(unlockHandler, { method: 'POST', body: { key: 'REVISAR PERIMETRO' } })).status,
     200,
@@ -240,7 +309,7 @@ try {
   assert.equal((await callHandler(logoutHandler, { method: 'POST' })).status, 200);
   assert.equal((await callHandler(sessionHandler)).status, 401);
 
-  console.log('ALL CHECKS PASSED: decoders, 64-byte scrypt, EXIF, auth, account-switch progress isolation, cooldown cookie, ticket.');
+  console.log('ALL CHECKS PASSED: decoders, 64-byte scrypt, EXIF, staff vs participant releaseAt, staff-inspect, progress isolation, cooldown, ticket.');
 } finally {
   delete process.env.AKASHA_DATA_DIR;
   fs.rmSync(tmpDataDir, { recursive: true, force: true });

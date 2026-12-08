@@ -1,6 +1,8 @@
-import { parseCookies, readServerData, verifyToken } from './lib.js';
+import { isStaff, parseCookies, readServerData, verifyToken } from './lib.js';
 
-export function getUnlockedIds(req, usuario, subphases) {
+export function getUnlockedIds(req, session, subphases) {
+  const usuario = session.usuario;
+  const staff = isStaff(session);
   const cookies = parseCookies(req);
   const progress = verifyToken(cookies.akasha_progress);
   const fromCookie =
@@ -10,7 +12,7 @@ export function getUnlockedIds(req, usuario, subphases) {
 
   const now = Date.now();
   for (const sp of subphases) {
-    const released = !sp.releaseAt || Date.parse(sp.releaseAt) <= now;
+    const released = staff || !sp.releaseAt || Date.parse(sp.releaseAt) <= now;
     if (!sp.unlockKey && released) {
       fromCookie.add(sp.id);
     }
@@ -29,23 +31,30 @@ export function getClosureCooldownSeconds(req, usuario) {
 export function buildCaseState(req, session, overrideUnlockedSet = null) {
   const { subphases } = readServerData('subphases.json');
   const closure = readServerData('closure.json');
-  const unlockedSet = overrideUnlockedSet || getUnlockedIds(req, session.usuario, subphases);
+  const staff = isStaff(session);
+  const unlockedSet = overrideUnlockedSet || getUnlockedIds(req, session, subphases);
   const now = Date.now();
 
   const unlockedSubphases = [];
   const boletin = [];
   const evidencias = [];
   const sospechosos = [];
+  const staffAheadSubphases = [];
   let nextLocked = null;
 
   for (const sp of subphases) {
+    const isFutureByCalendar = Boolean(sp.releaseAt && Date.parse(sp.releaseAt) > now);
+    if (staff && isFutureByCalendar) {
+      staffAheadSubphases.push({ id: sp.id, titulo: sp.titulo, releaseAt: sp.releaseAt });
+    }
+
     if (unlockedSet.has(sp.id)) {
       unlockedSubphases.push({ id: sp.id, titulo: sp.titulo });
       boletin.push(...(sp.boletin || []).map((b) => ({ ...b, subfaseId: sp.id })));
       evidencias.push(...(sp.evidencias || []).map((e) => ({ ...e, subfaseId: sp.id })));
       sospechosos.push(...(sp.sospechosos || []).map((s) => ({ ...s, subfaseId: sp.id })));
     } else if (!nextLocked) {
-      const releasedNow = !sp.releaseAt || Date.parse(sp.releaseAt) <= now;
+      const releasedNow = staff || !isFutureByCalendar;
       nextLocked = {
         id: sp.id,
         titulo: sp.titulo,
@@ -56,7 +65,7 @@ export function buildCaseState(req, session, overrideUnlockedSet = null) {
     }
   }
 
-  return {
+  const state = {
     totalSubphases: subphases.length,
     unlockedSubphases,
     nextLocked,
@@ -70,4 +79,10 @@ export function buildCaseState(req, session, overrideUnlockedSet = null) {
       cooldownRemainingSeconds: getClosureCooldownSeconds(req, session.usuario),
     },
   };
+
+  if (staff) {
+    state.staffAheadSubphases = staffAheadSubphases;
+  }
+
+  return state;
 }
