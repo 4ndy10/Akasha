@@ -1,0 +1,26 @@
+{
+  "_nota": "PLACEHOLDER DE PRUEBA — Reemplazar con el padrón definitivo (ver PENDING.md). Usar: node server/hash-account.js <Usuario> <3digitos>",
+  "accounts": [
+    {
+      "usuario": "FirefliesGaming2032",
+      "faccion": "Fireflies",
+      "nombreVisible": "Gaming (prueba)",
+      "avatar": null,
+      "hash": "scrypt:a2c61068cab1fd2b6b12caecfee0a909:f5757627aeb89b7a6f44a189412c466eafdc9852ece7c107b3ffb86ba967b183"
+    },
+    {
+      "usuario": "LumoniTaller2032",
+      "faccion": "Lumoni",
+      "nombreVisible": "Enlace Taller (prueba)",
+      "avatar": null,
+      "hash": "scrypt:3b1adae5516c868ce2b9ab5c435e2254:a50465f414f59f2f56871c8a83926d30584597c81e4055b598225f75cd978692"
+    },
+    {
+      "usuario": "LostwingsNorte2032",
+      "faccion": "Lostwings",
+      "nombreVisible": "Ruta Norte (prueba)",
+      "avatar": null,
+      "hash": "scrypt:db83d9909d75013cf6273ca57d5aa6aa:c5c5e6e34a5a14693dffb143d32a17ff4184c4ac84797235a9bdda0655177a9e"
+    }
+  ]
+}

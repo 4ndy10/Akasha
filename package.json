@@ -1,0 +1,10 @@
+{
+  "name": "akasha-terminal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server/dev.js",
+    "build": "node server/build-static.js",
+    "check": "node server/verify.js"
+  }
+}

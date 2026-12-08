@@ -1,0 +1,155 @@
+{
+  "_nota": "PLACEHOLDER DE PRUEBA — Reemplazar textos, claves y fechas opcionales releaseAt antes de publicar (ver PENDING.md).",
+  "subphases": [
+    {
+      "id": "subfase-1",
+      "titulo": "Subfase 1: edición matutina y reporte inicial",
+      "releaseAt": null,
+      "unlockKey": null,
+      "hint": null,
+      "boletin": [
+        {
+          "id": "bol-118",
+          "titulo": "Oceanside Refugees News · N.º 118",
+          "fecha": "07 dic. 2032",
+          "resumen": "Edición matutina archivada en la terminal del taller. Reporta ventiscas en el Sector Norte, retraso de cuadrillas y el ritmo de producción de las tres áreas.",
+          "imagen": "/assets/evidencias/0.png",
+          "imagenWidth": 1291,
+          "imagenHeight": 1941,
+          "descargaOriginal": true,
+          "nota": "Conserva el archivo original en PNG sin recomprimir para inspección de archivo."
+        }
+      ],
+      "evidencias": [
+        {
+          "id": "ev-boletin-118",
+          "tipoNodo": "pista",
+          "titulo": "Ejemplar original N.º 118",
+          "etiqueta": "Archivo de prensa",
+          "descripcion": "Copia archivada de la edición matutina. Conviene revisar el archivo original completo y contrastar sus datos con el decodificador.",
+          "imagen": "/assets/evidencias/0.png",
+          "imagenWidth": 1291,
+          "imagenHeight": 1941,
+          "marco": "none"
+        },
+        {
+          "id": "ev-chaleco-norte",
+          "tipoNodo": "objeto",
+          "titulo": "Chaleco con insignia de Lostwings",
+          "etiqueta": "Objeto recuperado · placeholder",
+          "descripcion": "Hallado semienterrado cerca del lindero norte tras la ventisca de la madrugada, sin su carga ligera habitual.",
+          "imagen": "/assets/evidencias/polaroid-single.webp",
+          "imagenWidth": 1660,
+          "imagenHeight": 2036,
+          "marco": "polaroid"
+        },
+        {
+          "id": "ev-registro-ventanilla",
+          "tipoNodo": "pista",
+          "titulo": "Hoja de salida en ventanilla",
+          "etiqueta": "Registro interno · placeholder",
+          "descripcion": "Anotaciones de relevo entre los muelles y el lindero norte. Dos salidas figuran sin hora de regreso confirmada.",
+          "imagen": "/assets/evidencias/polaroid-multiple.webp",
+          "imagenWidth": 360,
+          "imagenHeight": 400,
+          "marco": "polaroid"
+        }
+      ],
+      "sospechosos": [
+        {
+          "id": "sosp-a",
+          "nombre": "Encargado de turno norte (placeholder)",
+          "area": "Fireflies",
+          "rol": "Control de piezas y cierre de portones laterales",
+          "resumen": "Solicitó cerrar las puertas laterales por dentro antes del cambio de turno para conservar el calor del recinto."
+        },
+        {
+          "id": "sosp-b",
+          "nombre": "Enlace de ensamblaje (placeholder)",
+          "area": "Lumoni",
+          "rol": "Revisión de lotes antes de entrega",
+          "resumen": "Detuvo un lote completo al cierre por una pieza desviada; permaneció en mesa de trabajo durante la madrugada."
+        },
+        {
+          "id": "sosp-c",
+          "nombre": "Repartidor de ruta norte (placeholder)",
+          "area": "Lostwings",
+          "rol": "Traslado de cargas ligeras hacia la cabaña",
+          "resumen": "Registrado en la salida hacia el lindero norte; su chaleco apareció cerca del perímetro sin registro de retorno."
+        }
+      ]
+    },
+    {
+      "id": "subfase-2",
+      "titulo": "Subfase 2: inspección del perímetro (placeholder)",
+      "releaseAt": null,
+      "unlockKey": "REVISAR PERIMETRO",
+      "hint": "Clave provisional de prueba: frase oculta en los metadatos del ejemplar N.º 118 (decodificable en binario o Morse).",
+      "boletin": [
+        {
+          "id": "bol-parte-2",
+          "titulo": "Parte interno de barrido · Sector Norte (placeholder)",
+          "fecha": "08 dic. 2032",
+          "resumen": "El equipo de barrido confirmó huellas hacia el muelle auxiliar y un cabo guía suelto junto a la puerta lateral cerrada desde el interior.",
+          "imagen": null,
+          "descargaOriginal": false,
+          "nota": "Entrada provisional de subfase 2."
+        }
+      ],
+      "evidencias": [
+        {
+          "id": "ev-cabo-guia",
+          "tipoNodo": "objeto",
+          "titulo": "Cabo guía cortado (placeholder)",
+          "etiqueta": "Objeto recuperado · subfase 2",
+          "descripcion": "Cuerda reglamentaria para cruce en ventisca encontrada con un corte limpio cerca del portón norte.",
+          "imagen": "/assets/evidencias/polaroid-single.webp",
+          "imagenWidth": 1660,
+          "imagenHeight": 2036,
+          "marco": "polaroid"
+        }
+      ],
+      "sospechosos": [
+        {
+          "id": "sosp-d",
+          "nombre": "Auxiliar de cafetería del taller (placeholder)",
+          "area": "Lumoni",
+          "rol": "Rotación de mesas y control de abrigo",
+          "resumen": "Reportó ausencias inusuales durante el descanso de quince minutos en la cabaña."
+        }
+      ]
+    },
+    {
+      "id": "subfase-3",
+      "titulo": "Subfase 3: acta final del muelle (placeholder)",
+      "releaseAt": null,
+      "unlockKey": "SECTOR NORTE",
+      "hint": "Clave provisional de prueba: sector citado en el parte de barrido (dos palabras).",
+      "boletin": [
+        {
+          "id": "bol-parte-3",
+          "titulo": "Acta de cierre de turno (placeholder)",
+          "fecha": "09 dic. 2032",
+          "resumen": "Se recuperó el sello del muelle junto a la carga desviada. Con todas las subfases abiertas, ya puedes registrar tu resolución en el módulo de cierre.",
+          "imagen": null,
+          "descargaOriginal": false,
+          "nota": "Entrada provisional de subfase 3."
+        }
+      ],
+      "evidencias": [
+        {
+          "id": "ev-sello-muelle",
+          "tipoNodo": "objeto",
+          "titulo": "Sello del muelle auxiliar (placeholder)",
+          "etiqueta": "Objeto clave · subfase 3",
+          "descripcion": "Precinto numerado que solo debía abrirse al llegar a la cabaña; coincide con la ruta del chaleco recuperado.",
+          "imagen": "/assets/evidencias/polaroid-multiple.webp",
+          "imagenWidth": 360,
+          "imagenHeight": 400,
+          "marco": "polaroid"
+        }
+      ],
+      "sospechosos": []
+    }
+  ]
+}

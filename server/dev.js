@@ -1,0 +1,88 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const port = Number(process.env.PORT || 3000);
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+};
+
+function resolveSafe(baseDir, relPath) {
+  const target = path.resolve(baseDir, `.${relPath}`);
+  if (!target.startsWith(baseDir)) return null;
+  return target;
+}
+
+export function createDevServer() {
+  return http.createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+      const pathname = decodeURIComponent(url.pathname);
+
+      if (pathname.startsWith('/server/')) {
+        res.statusCode = 404;
+        res.end('Not found');
+        return;
+      }
+
+      if (pathname.startsWith('/api/')) {
+        const rel = pathname.replace(/^\/api\//, '');
+        const handlerFile = resolveSafe(path.join(root, 'api'), `/${rel}.js`);
+        if (!handlerFile || !fs.existsSync(handlerFile)) {
+          res.statusCode = 404;
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(JSON.stringify({ error: 'Ruta de API no encontrada.' }));
+          return;
+        }
+        const mod = await import(pathToFileURL(handlerFile).href);
+        await mod.default(req, res);
+        return;
+      }
+
+      let filePath = null;
+      if (pathname === '/' || pathname === '/index.html') {
+        filePath = path.join(root, 'public', 'index.html');
+      } else if (pathname.startsWith('/src/')) {
+        filePath = resolveSafe(root, pathname);
+      } else if (pathname.startsWith('/data/')) {
+        filePath = resolveSafe(root, pathname);
+      } else {
+        filePath = resolveSafe(path.join(root, 'public'), pathname);
+      }
+
+      if (!filePath || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+        res.statusCode = 404;
+        res.end('Not found');
+        return;
+      }
+
+      const ext = path.extname(filePath).toLowerCase();
+      res.statusCode = 200;
+      res.setHeader('Content-Type', MIME[ext] || 'application/octet-stream');
+      fs.createReadStream(filePath).pipe(res);
+    } catch (err) {
+      res.statusCode = 500;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.end(JSON.stringify({ error: 'Error interno en servidor local.', detail: err.message }));
+    }
+  });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const server = createDevServer();
+  server.listen(port, '127.0.0.1', () => {
+    console.log(`Terminal Akasha lista en http://127.0.0.1:${port}`);
+  });
+}

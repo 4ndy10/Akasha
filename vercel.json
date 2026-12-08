@@ -1,0 +1,9 @@
+{
+  "buildCommand": "node server/build-static.js",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/**/*.js": {
+      "includeFiles": "server/data/**"
+    }
+  }
+}

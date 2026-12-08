@@ -1,0 +1,9 @@
+{
+  "_nota": "PLACEHOLDER DE PRUEBA — Reemplazar por la regla obligatoria definitiva antes de abrir el taller (ver PENDING.md).",
+  "cooldownSeconds": 45,
+  "requiredSuspectId": "sosp-c",
+  "requiredNodeIds": [
+    "ev-chaleco-norte",
+    "ev-sello-muelle"
+  ]
+}
