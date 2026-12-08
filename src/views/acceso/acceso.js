@@ -1,4 +1,4 @@
-export function renderAcceso(root, { onLogin }) {
+export function renderAcceso(root, { onLogin, initialError = '' }) {
   root.innerHTML = `
     <main id="main-content" class="desk-shell is-login">
       <section class="login-sheet" aria-labelledby="login-title">
@@ -59,6 +59,10 @@ export function renderAcceso(root, { onLogin }) {
   const passInput = root.querySelector('#akasha-pass');
   const errorEl = root.querySelector('[data-role="login-error"]');
   const submitBtn = root.querySelector('[data-role="login-submit"]');
+
+  if (initialError) {
+    errorEl.textContent = initialError;
+  }
 
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();

@@ -72,7 +72,7 @@ export default async function handler(req, res) {
     );
     appendSetCookie(
       res,
-      serializeCookie('akasha_close_cd', cdToken, { maxAge: cooldownSeconds }),
+      serializeCookie('akasha_close_cd', cdToken, { maxAge: cooldownSeconds, req }),
     );
     return sendJson(res, 400, {
       error: `Las asociaciones no coinciden con los registros del taller. Revisa el cuaderno e intenta de nuevo en ${cooldownSeconds} s.`,
@@ -100,7 +100,7 @@ export default async function handler(req, res) {
     verdictDigest,
   });
 
-  appendSetCookie(res, serializeCookie('akasha_close_cd', '', { maxAge: 0 }));
+  appendSetCookie(res, serializeCookie('akasha_close_cd', '', { maxAge: 0, req }));
 
   return sendJson(res, 200, {
     ticket: {

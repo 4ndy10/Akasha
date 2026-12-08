@@ -64,7 +64,7 @@ export default async function handler(req, res) {
   );
   appendSetCookie(
     res,
-    serializeCookie('akasha_progress', progressToken, { maxAge: 60 * 60 * 24 * 30 }),
+    serializeCookie('akasha_progress', progressToken, { maxAge: 60 * 60 * 24 * 30, req }),
   );
 
   return sendJson(res, 200, {

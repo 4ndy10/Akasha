@@ -6,10 +6,13 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
 
-const DEV_FALLBACK_SECRET = 'akasha-local-dev-secret-change-in-vercel-env';
+let ephemeralDevSecret = null;
 
 export function isProd() {
-  return process.env.VERCEL === '1' || process.env.NODE_ENV === 'production';
+  if (process.env.VERCEL_ENV) {
+    return process.env.VERCEL_ENV !== 'development';
+  }
+  return process.env.NODE_ENV === 'production';
 }
 
 export function getSecret() {
@@ -18,7 +21,29 @@ export function getSecret() {
   if (isProd()) {
     throw new Error('AKASHA_SESSION_SECRET no está configurado en el entorno.');
   }
-  return DEV_FALLBACK_SECRET;
+  if (!ephemeralDevSecret) {
+    ephemeralDevSecret = crypto.randomBytes(32).toString('hex');
+  }
+  return ephemeralDevSecret;
+}
+
+export function isHttpsRequest(req) {
+  if (!req) return isProd();
+  const proto = String(req.headers?.['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (proto) return proto === 'https';
+  if (req.socket?.encrypted) return true;
+  const host = String(req.headers?.host || '').toLowerCase();
+  const isLocalHost =
+    host === 'localhost' ||
+    host.startsWith('localhost:') ||
+    host === '127.0.0.1' ||
+    host.startsWith('127.0.0.1:') ||
+    host.startsWith('[::1]');
+  if (isLocalHost) return false;
+  return isProd();
 }
 
 export function readServerData(filename) {
@@ -87,10 +112,15 @@ export function parseCookies(req) {
   return out;
 }
 
-export function serializeCookie(name, value, { maxAge, httpOnly = true, sameSite = 'Lax', path: p = '/' } = {}) {
+export function serializeCookie(
+  name,
+  value,
+  { maxAge, httpOnly = true, sameSite = 'Lax', path: p = '/', req = null, secure } = {},
+) {
   const parts = [`${name}=${encodeURIComponent(value)}`, `Path=${p}`, `SameSite=${sameSite}`];
   if (httpOnly) parts.push('HttpOnly');
-  if (isProd()) parts.push('Secure');
+  const useSecure = typeof secure === 'boolean' ? secure : isHttpsRequest(req);
+  if (useSecure) parts.push('Secure');
   if (typeof maxAge === 'number') parts.push(`Max-Age=${maxAge}`);
   return parts.join('; ');
 }

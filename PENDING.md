@@ -80,3 +80,42 @@ La pregunta más interesante que este grafo puede responder ahora mismo: **¿Por
 
 ---
 *Omitido:* No se agregó `graphify-out/` a `.gitignore` automáticamente ni se extrajeron nodos semánticos con LLM externo sobre las 8 imágenes secundarias de marcos/polaroids sin texto. *Riesgo:* En el diagnóstico de integridad de `graphify` se reportaron 2 self-loops y 14 colapsos de aristas no dirigidas (`contains` + `calls` entre funciones anidadas en cliente), normales en extracción AST de funciones internas en JS.
+
+---
+
+### 2026-12-07 21:57 (-08:00)
+
+Diagnóstico completado y corregido. Todas las comprobaciones automáticas (`npm run check`) y la prueba HTTP real sobre el servidor local pasaron con `StaffElaris2032` y `PruebaPiloto2032` (`login: 200`, `session: 200`, `state: 200`).
+
+### Fallos detectados (en orden de revisión)
+
+1. **Arranque de `npm run dev` en Windows (`server/dev.js`)**:
+   - La comprobación `path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)` era sensible a mayúsculas/minúsculas de la letra de unidad en Windows (`c:\` frente a `C:\`), lo que puede hacer que `node server/dev.js` salga sin iniciar el servidor según la terminal.
+   - `server.listen(port, '127.0.0.1')` solo escuchaba en IPv4; al abrir `http://localhost:3000` en Windows, el navegador resuelve primero `::1` (IPv6).
+2. **Flag `Secure` en cookies sobre HTTP local (`server/lib.js` y `api/**`)**:
+   - `isProd()` consideraba producción cualquier ejecución con `VERCEL=1` (incluido `vercel dev` en local), y `serializeCookie` no miraba la petición HTTP (`req`), por lo que podía emitir `Secure` sobre `http://localhost` o `http://127.0.0.1` haciendo que el navegador descartara `akasha_session`.
+3. **Secreto de sesión en local (`server/lib.js`)**:
+   - Existía una cadena fija de desarrollo (`DEV_FALLBACK_SECRET`) y, si se ejecutaba con `VERCEL=1` en local sin `AKASHA_SESSION_SECRET`, devolvía `500`. Ahora se genera un secreto efímero aleatorio de 32 bytes por proceso únicamente fuera de producción, manteniendo el fallo explícito (`500`) en producción cuando falta la variable de entorno.
+4. **Rebote silencioso en cliente (`src/main.js` y `src/views/acceso/acceso.js`)**:
+   - Si `/api/auth/login` respondía `200` pero `/api/case/state` fallaba justo después (por cookie descartada o respuesta no JSON si se abrió sin `npm run dev`), `openNotebook()` volvía a llamar `mountLogin()` sin mostrar ningún error, dejando la pantalla de acceso en blanco. También se agregó `cache: 'no-store'` en `apiJson`.
+
+### Archivos modificados
+
+- [server/lib.js](file:///C:/Users/andys/OneDrive/Escritorio/Elaris%20Christmas/server/lib.js): `isProd()` respeta `VERCEL_ENV !== 'development'`; `getSecret()` usa secreto efímero aleatorio solo en local y falla explícitamente en producción sin `AKASHA_SESSION_SECRET`; nueva función `isHttpsRequest(req)` para activar `Secure` únicamente en HTTPS/producción y omitirlo siempre en HTTP local (`localhost`, `127.0.0.1`, `[::1]`).
+- [api/auth/login.js](file:///C:/Users/andys/OneDrive/Escritorio/Elaris%20Christmas/api/auth/login.js), [api/auth/logout.js](file:///C:/Users/andys/OneDrive/Escritorio/Elaris%20Christmas/api/auth/logout.js), [api/case/unlock.js](file:///C:/Users/andys/OneDrive/Escritorio/Elaris%20Christmas/api/case/unlock.js) y [api/case/close.js](file:///C:/Users/andys/OneDrive/Escritorio/Elaris%20Christmas/api/case/close.js): pasan `req` a `serializeCookie(...)`.
+- [server/dev.js](file:///C:/Users/andys/OneDrive/Escritorio/Elaris%20Christmas/server/dev.js): escucha en dual-stack (`localhost` IPv6/IPv4 y `127.0.0.1`), comparación de ruta insensible a mayúsculas en Windows y `resolveSafe` con `path.relative`.
+- [src/main.js](file:///C:/Users/andys/OneDrive/Escritorio/Elaris%20Christmas/src/main.js) y [src/views/acceso/acceso.js](file:///C:/Users/andys/OneDrive/Escritorio/Elaris%20Christmas/src/views/acceso/acceso.js): propagación explícita del error si `/api/case/state` falla tras iniciar sesión, detección de respuestas no JSON y `cache: 'no-store'` en peticiones a `/api/`.
+- [server/verify.js](file:///C:/Users/andys/OneDrive/Escritorio/Elaris%20Christmas/server/verify.js): pruebas añadidas para cookie sin `Secure` en HTTP local, con `Secure` en HTTPS, secreto efímero local y fallo explícito en producción.
+- [PENDING.md](file:///C:/Users/andys/OneDrive/Escritorio/Elaris%20Christmas/PENDING.md): agregado el registro literal de esta respuesta.
+
+### URL exacta para abrir en el navegador
+
+1. Ejecuta en la raíz del proyecto:
+   ```powershell
+   npm run dev
+   ```
+2. Abre en el navegador:
+   - `http://localhost:3000` (también responde `http://127.0.0.1:3000`)
+
+---
+*Omitido:* No se regeneró `graphify-out/` en este ajuste puntual ni se ejecutó `git commit`/`git push`. *Riesgo:* Si corres `vercel dev` en lugar de `npm run dev` sin `AKASHA_SESSION_SECRET` en `.env.local` y Vercel aísla cada función en un proceso distinto, cada proceso generaría un secreto efímero diferente; para `vercel dev` conviene definir `AKASHA_SESSION_SECRET` en `.env.local`.

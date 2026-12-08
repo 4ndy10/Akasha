@@ -5,15 +5,29 @@ const appRoot = document.getElementById('app');
 
 async function apiJson(url, options = {}) {
   try {
+    const headers = { ...(options.headers || {}) };
+    if (options.body && !headers['Content-Type']) {
+      headers['Content-Type'] = 'application/json';
+    }
     const res = await fetch(url, {
       credentials: 'same-origin',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(options.headers || {}),
-      },
+      cache: 'no-store',
       ...options,
+      headers,
     });
-    const data = await res.json().catch(() => ({}));
+    const text = await res.text();
+    let data = {};
+    if (text) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        return {
+          ok: false,
+          status: res.status,
+          error: 'La terminal no devolvió una respuesta válida. Abre la app desde el servidor local (npm run dev).',
+        };
+      }
+    }
     return { ok: res.ok, status: res.status, ...data };
   } catch {
     return { ok: false, status: 0, error: 'Sin conexión con la terminal. Revisa tu red e intenta de nuevo.' };
@@ -23,8 +37,12 @@ async function apiJson(url, options = {}) {
 async function openNotebook(user) {
   const stateRes = await apiJson('/api/case/state', { method: 'GET' });
   if (!stateRes.ok) {
-    mountLogin();
-    return;
+    return {
+      ok: false,
+      error:
+        stateRes.error ||
+        'No se pudo cargar el cuaderno tras iniciar sesión. Verifica que el navegador acepte cookies locales.',
+    };
   }
 
   renderCuaderno(appRoot, {
@@ -47,19 +65,23 @@ async function openNotebook(user) {
       },
     },
   });
+
+  return { ok: true };
 }
 
-function mountLogin() {
+function mountLogin(initialError = '') {
   renderAcceso(appRoot, {
+    initialError,
     async onLogin(credentials) {
       const res = await apiJson('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify(credentials),
       });
-      if (res.ok && res.user) {
-        await openNotebook(res.user);
+      if (!res.ok || !res.user) {
+        return res;
       }
-      return res;
+      const opened = await openNotebook(res.user);
+      return opened.ok ? res : opened;
     },
   });
 }
@@ -67,7 +89,10 @@ function mountLogin() {
 async function bootstrap() {
   const session = await apiJson('/api/auth/session', { method: 'GET' });
   if (session.ok && session.user) {
-    await openNotebook(session.user);
+    const opened = await openNotebook(session.user);
+    if (!opened.ok) {
+      mountLogin(opened.error);
+    }
   } else {
     mountLogin();
   }

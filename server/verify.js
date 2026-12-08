@@ -24,8 +24,12 @@ import {
   shiftCaesar,
 } from '../src/modules/decodificador/codec.js';
 import {
+  getSecret,
   hashScryptPassword,
+  isHttpsRequest,
+  isProd,
   readServerData,
+  serializeCookie,
   signToken,
   verifyScryptPassword,
   verifyToken,
@@ -65,6 +69,49 @@ assert.equal(verifyScryptPassword('SyntheticUser2032_999', syntheticHash), false
 const tok = signToken({ usuario: 'SyntheticUser2032', rol: 'participante' }, 60);
 assert.equal(verifyToken(tok)?.usuario, 'SyntheticUser2032');
 assert.equal(verifyToken(tok.slice(0, -2) + 'xx'), null);
+
+// 2b. Cookie Secure flag & ephemeral dev secret vs prod fail-closed checks
+const localHttpReq = { headers: { host: 'localhost:3000' }, socket: { encrypted: false } };
+const localIpReq = { headers: { host: '127.0.0.1:3000' }, socket: { encrypted: false } };
+const httpsReq = { headers: { host: 'akasha.example', 'x-forwarded-proto': 'https' }, socket: {} };
+assert.equal(isHttpsRequest(localHttpReq), false);
+assert.equal(isHttpsRequest(localIpReq), false);
+assert.equal(isHttpsRequest(httpsReq), true);
+
+const localCookie = serializeCookie('akasha_session', 'abc', { req: localHttpReq });
+assert.match(localCookie, /HttpOnly/);
+assert.match(localCookie, /SameSite=Lax/);
+assert.equal(/;\s*Secure\b/i.test(localCookie), false, 'Local HTTP cookie must not carry Secure');
+
+const prodCookie = serializeCookie('akasha_session', 'abc', { req: httpsReq });
+assert.match(prodCookie, /HttpOnly/);
+assert.match(prodCookie, /SameSite=Lax/);
+assert.match(prodCookie, /;\s*Secure\b/i);
+
+const prevEnv = {
+  NODE_ENV: process.env.NODE_ENV,
+  VERCEL: process.env.VERCEL,
+  VERCEL_ENV: process.env.VERCEL_ENV,
+  AKASHA_SESSION_SECRET: process.env.AKASHA_SESSION_SECRET,
+};
+try {
+  delete process.env.AKASHA_SESSION_SECRET;
+  delete process.env.NODE_ENV;
+  process.env.VERCEL = '1';
+  process.env.VERCEL_ENV = 'development';
+  assert.equal(isProd(), false, 'vercel dev must not be treated as production');
+  assert.match(getSecret(), /^[0-9a-f]{64}$/, 'Local dev without secret must use ephemeral random secret');
+
+  process.env.VERCEL_ENV = 'production';
+  assert.equal(isProd(), true);
+  assert.throws(() => getSecret(), /AKASHA_SESSION_SECRET/);
+  assert.equal(isHttpsRequest(localHttpReq), false, 'Local HTTP must remain non-Secure even if NODE_ENV/VERCEL_ENV is production');
+} finally {
+  for (const [k, v] of Object.entries(prevEnv)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+}
 
 // 3. Real accounts.json structure check (no cleartext passwords checked here)
 const realAccounts = readServerData('accounts.json').accounts;

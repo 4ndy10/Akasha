@@ -21,7 +21,8 @@ const MIME = {
 
 function resolveSafe(baseDir, relPath) {
   const target = path.resolve(baseDir, `.${relPath}`);
-  if (!target.startsWith(baseDir)) return null;
+  const rel = path.relative(baseDir, target);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) return null;
   return target;
 }
 
@@ -80,9 +81,18 @@ export function createDevServer() {
   });
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+function isEntryPoint() {
+  if (!process.argv[1]) return false;
+  const argvPath = path.resolve(process.argv[1]);
+  const selfPath = fileURLToPath(import.meta.url);
+  return process.platform === 'win32'
+    ? argvPath.toLowerCase() === selfPath.toLowerCase()
+    : argvPath === selfPath;
+}
+
+if (isEntryPoint()) {
   const server = createDevServer();
-  server.listen(port, '127.0.0.1', () => {
-    console.log(`Terminal Akasha lista en http://127.0.0.1:${port}`);
+  server.listen(port, () => {
+    console.log(`Terminal Akasha lista en http://localhost:${port} (también http://127.0.0.1:${port})`);
   });
 }

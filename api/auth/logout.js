@@ -5,6 +5,6 @@ export default async function handler(req, res) {
     return sendJson(res, 405, { error: 'Método no permitido.' });
   }
 
-  appendSetCookie(res, serializeCookie('akasha_session', '', { maxAge: 0 }));
+  appendSetCookie(res, serializeCookie('akasha_session', '', { maxAge: 0, req }));
   return sendJson(res, 200, { ok: true });
 }
