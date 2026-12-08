@@ -475,12 +475,25 @@ fieldset legend {
   border-radius: 50%;
   display: grid;
   place-items: center;
+  overflow: hidden;
+}
+
+.profile-avatar-img {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  object-fit: cover;
+  z-index: 1;
 }
 
 .profile-frame-img {
+  position: relative;
   width: 76px;
   height: 76px;
   object-fit: contain;
+  z-index: 2;
+  pointer-events: none;
 }
 
 .profile-initials {
@@ -489,6 +502,7 @@ fieldset legend {
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 1.15rem;
+  z-index: 0;
 }
 
 .profile-meta {

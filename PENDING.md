@@ -3,9 +3,11 @@
 Este archivo agrupa los datos provisionales que deben reemplazarse antes de abrir el taller al público.
 
 ## 1. Padrón cerrado de cuentas (`server/data/accounts.json`)
-- Reemplazar las 3 cuentas de prueba (`FirefliesGaming2032`, `LumoniTaller2032`, `LostwingsNorte2032`) por el padrón real.
-- Generar cada hash con `node server/hash-account.js <Usuario> <digitos>` (usa `crypto.scrypt` nativo con sal única).
-- Configurar `AKASHA_SESSION_SECRET` en las variables de entorno de Vercel (cadena aleatoria larga de al menos 32 bytes).
+- Ya están cargadas las cuentas de prueba `FirefliesGaming2032` (`Gaming`, `/assets/retratos/gaming.webp`) y `LumoniPhainon2032` (`Phainon`, `/assets/retratos/phainon.webp`) con hashes `scrypt` de 64 bytes y sal única.
+- Quedan aún las cuentas placeholder `LumoniTaller2032` y `LostwingsNorte2032` (retirarlas o sustituirlas cuando se cargue el padrón completo).
+- Agregar las imágenes `/assets/retratos/gaming.webp` y `/assets/retratos/phainon.webp` cuando estén listas (mientras tanto la interfaz cae a iniciales sin icono roto).
+- Generar hashes nuevos con `node server/hash-account.js <Usuario> <3digitos>` (usa `crypto.scrypt` nativo de 64 bytes con sal única).
+- Configurar `AKASHA_SESSION_SECRET` en las variables de entorno de Vercel (cadena aleatoria de al menos 32 bytes).
 
 ## 2. Subfases y calendario (`server/data/subphases.json`)
 - Sustituir los textos, claves de desbloqueo (`unlockKey`) y fechas opcionales (`releaseAt` en ISO-8601 UTC) de las subfases provisionales (`subfase-1`, `subfase-2`, `subfase-3`).

@@ -22,13 +22,14 @@ export function getSecret() {
 }
 
 export function readServerData(filename) {
-  const fullPath = path.join(DATA_DIR, filename);
+  const baseDir = process.env.AKASHA_DATA_DIR || DATA_DIR;
+  const fullPath = path.join(baseDir, filename);
   return JSON.parse(fs.readFileSync(fullPath, 'utf8'));
 }
 
 export function hashScryptPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
-  const key = crypto.scryptSync(password, salt, 32).toString('hex');
+  const key = crypto.scryptSync(password, salt, 64).toString('hex');
   return `scrypt:${salt}:${key}`;
 }
 

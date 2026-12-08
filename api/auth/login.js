@@ -3,6 +3,7 @@ import {
   checkLoginBackoff,
   clearLoginFailures,
   getClientKey,
+  parseCookies,
   readJsonBody,
   readServerData,
   recordLoginFailure,
@@ -10,6 +11,7 @@ import {
   serializeCookie,
   signToken,
   verifyScryptPassword,
+  verifyToken,
 } from '../../server/lib.js';
 
 export default async function handler(req, res) {
@@ -60,6 +62,15 @@ export default async function handler(req, res) {
 
   const token = signToken(user, 60 * 60 * 8);
   appendSetCookie(res, serializeCookie('akasha_session', token, { maxAge: 60 * 60 * 8 }));
+
+  // Discard any unlocked-subphase cookie belonging to a different account on this browser
+  const cookies = parseCookies(req);
+  if (cookies.akasha_progress) {
+    const progress = verifyToken(cookies.akasha_progress);
+    if (!progress || progress.usuario !== account.usuario) {
+      appendSetCookie(res, serializeCookie('akasha_progress', '', { maxAge: 0 }));
+    }
+  }
 
   return sendJson(res, 200, { user });
 }

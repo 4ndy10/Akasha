@@ -1,12 +1,19 @@
 {
-  "_nota": "PLACEHOLDER DE PRUEBA — Reemplazar con el padrón definitivo (ver PENDING.md). Usar: node server/hash-account.js <Usuario> <3digitos>",
+  "_nota": "Padrón privado en servidor — nunca exponer al cliente. Usar: node server/hash-account.js <Usuario> <3digitos>",
   "accounts": [
     {
       "usuario": "FirefliesGaming2032",
       "faccion": "Fireflies",
-      "nombreVisible": "Gaming (prueba)",
-      "avatar": null,
-      "hash": "scrypt:a2c61068cab1fd2b6b12caecfee0a909:f5757627aeb89b7a6f44a189412c466eafdc9852ece7c107b3ffb86ba967b183"
+      "nombreVisible": "Gaming",
+      "avatar": "/assets/retratos/gaming.webp",
+      "hash": "scrypt:a7857a4cb2b30ccd734ffce6b1a7fae4:446b4261ef03672ebba917881327fb0bc919d59fd14ebf35ca9329ca9f8a2778cbae252094ebc66ffdee23d47846e66514688df9c5777073fec8f20f5d978879"
+    },
+    {
+      "usuario": "LumoniPhainon2032",
+      "faccion": "Lumoni",
+      "nombreVisible": "Phainon",
+      "avatar": "/assets/retratos/phainon.webp",
+      "hash": "scrypt:c23bdab9219b009d2f48025913537966:24f9560ecaddcf69c0807d0d65b5e19cb136210bf66e1c74a8baaba769ab65e300b4a62b61adcc5ea7757e98f4b5b9a0473a9716fd42c141cb26a7070c8d3c9b"
     },
     {
       "usuario": "LumoniTaller2032",

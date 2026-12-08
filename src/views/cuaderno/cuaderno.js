@@ -67,6 +67,18 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
               <section class="page page-left" aria-label="Índice y perfil del cuaderno">
                 <div class="profile-strip">
                   <div class="profile-oval">
+                    <span class="profile-initials" aria-hidden="true">${escapeHtml(getInitials(user.nombreVisible || user.faccion))}</span>
+                    ${
+                      user.avatar
+                        ? `<img
+                            src="${escapeAttr(user.avatar)}"
+                            alt="Retrato de ${escapeAttr(user.nombreVisible)}"
+                            width="58"
+                            height="58"
+                            class="profile-avatar-img"
+                          />`
+                        : ''
+                    }
                     <img
                       src="/assets/retratos/frame-profile-picture.webp"
                       alt=""
@@ -74,7 +86,6 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
                       height="76"
                       class="profile-frame-img"
                     />
-                    <span class="profile-initials" aria-hidden="true">${escapeHtml(user.faccion.slice(0, 2).toUpperCase())}</span>
                   </div>
                   <div class="profile-meta">
                     <h1 class="binder-title">Terminal Akasha</h1>
@@ -328,6 +339,13 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
   }
 
   function bindEvents() {
+    const avatarImg = root.querySelector('.profile-avatar-img');
+    if (avatarImg) {
+      const hideBroken = () => avatarImg.remove();
+      avatarImg.addEventListener('error', hideBroken, { once: true });
+      if (avatarImg.complete && avatarImg.naturalWidth === 0) hideBroken();
+    }
+
     root.querySelectorAll('[data-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         localState.activeTab = btn.dataset.tab;
@@ -514,6 +532,15 @@ function renderUnlockFormHtml(nextLocked) {
       <p class="inline-note" data-role="unlock-feedback" aria-live="polite"></p>
     </form>
   `;
+}
+
+function getInitials(name) {
+  const parts = String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return (parts[0] || 'AK').slice(0, 2).toUpperCase();
 }
 
 function escapeHtml(str) {
