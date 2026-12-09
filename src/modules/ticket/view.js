@@ -40,8 +40,19 @@ export function renderTicketPanel(container, { caseState, savedTicket, onSubmitC
       container.innerHTML = `
         <article class="ticket-card" aria-label="Ticket de cierre emitido">
           <header class="ticket-head">
-            <span class="ticket-kicker">Registro verificado del taller</span>
-            <h3>Ticket de cierre emitido</h3>
+            <div class="ticket-head-text">
+              <span class="ticket-kicker">Registro verificado del taller</span>
+              <h3>Ticket de cierre emitido</h3>
+            </div>
+            <img
+              src="/assets/texturas/emblema-akasha.webp"
+              alt=""
+              width="38"
+              height="38"
+              loading="lazy"
+              class="ticket-emblem"
+              aria-hidden="true"
+            />
           </header>
           <dl class="ticket-meta">
             <div><dt>Código verificable</dt><dd class="mono ticket-code" translate="no">${escapeHtml(savedTicket.code)}</dd></div>

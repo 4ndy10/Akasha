@@ -88,7 +88,17 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
                     />
                   </div>
                   <div class="profile-meta">
-                    <h1 class="binder-title">Terminal Akasha</h1>
+                    <div class="binder-brand">
+                      <img
+                        src="/assets/texturas/emblema-akasha.webp"
+                        alt=""
+                        width="30"
+                        height="30"
+                        class="binder-emblem"
+                        aria-hidden="true"
+                      />
+                      <h1 class="binder-title">Terminal Akasha</h1>
+                    </div>
                     <p class="faction-badge">${escapeHtml(user.faccion)}</p>
                     <p class="muted small">${escapeHtml(FACTION_NOTES[user.faccion] || 'Registro operativo del taller.')}</p>
                   </div>

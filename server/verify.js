@@ -126,9 +126,20 @@ assert.equal(pilotoAcc.faccion, 'Fireflies');
 assert.match(pilotoAcc.hash, /^scrypt:[0-9a-f]{32}:[0-9a-f]{128}$/);
 assert.notEqual(staffAcc.hash.split(':')[1], pilotoAcc.hash.split(':')[1], 'Each account must have a unique salt');
 
-// 4. Preserve 0.png EXIF chunk check
+// 4. Preserve 0.png EXIF chunk & verify emblem + normalized local fonts
 const png0 = fs.readFileSync('public/assets/evidencias/0.png');
 assert.ok(png0.includes(Buffer.from('eXIf')), '0.png must keep its eXIf chunk');
+
+for (const asset of [
+  'public/assets/texturas/emblema-akasha.webp',
+  'public/favicon.png',
+  'public/fonts/denora.otf',
+  'public/fonts/relationship-of-melodrame.ttf',
+  'public/fonts/worldstar.ttf',
+  'public/fonts/terminal-16-unicode.ttf',
+]) {
+  assert.ok(fs.existsSync(asset), `Missing required public asset: ${asset}`);
+}
 
 // 5. End-to-end serverless flow using ephemeral accounts & future releaseAt in os.tmpdir()
 const tmpDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'akasha-verify-'));

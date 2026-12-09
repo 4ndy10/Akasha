@@ -3,15 +3,15 @@ export function renderAcceso(root, { onLogin, initialError = '' }) {
     <main id="main-content" class="desk-shell is-login">
       <section class="login-sheet" aria-labelledby="login-title">
         <header class="login-header">
-          <div class="seal-frame" aria-hidden="true">
+          <div class="emblem-medallion" aria-hidden="true">
             <img
-              src="/assets/retratos/frame-profile-picture.webp"
+              src="/assets/texturas/emblema-akasha.webp"
               alt=""
-              width="96"
-              height="96"
-              class="seal-img"
+              width="84"
+              height="84"
+              fetchpriority="high"
+              class="emblem-img"
             />
-            <span class="seal-monogram">AK</span>
           </div>
           <h1 id="login-title">Terminal Akasha</h1>
           <p class="muted">Acceso restringido al cuaderno de seguimiento del taller.</p>
