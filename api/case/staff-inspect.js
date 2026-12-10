@@ -1,7 +1,7 @@
 import { getSession, isStaff, readServerData, sendJson } from '../../server/lib.js';
 
 // Read-only inspection endpoint exclusively for authenticated staff accounts.
-// Never mutates progress or session cookies.
+// Never mutates session cookies.
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     return sendJson(res, 405, { error: 'Método no permitido.' });
@@ -26,8 +26,6 @@ export default async function handler(req, res) {
       titulo: sp.titulo,
       releaseAt: sp.releaseAt || null,
       isFutureByCalendar: Boolean(sp.releaseAt && Date.parse(sp.releaseAt) > now),
-      hasUnlockKey: Boolean(sp.unlockKey),
-      hint: sp.hint || null,
       boletin: sp.boletin || [],
       evidencias: sp.evidencias || [],
       sospechosos: sp.sospechosos || [],

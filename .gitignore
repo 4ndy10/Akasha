@@ -3,3 +3,5 @@ dist/
 .env
 .env.local
 node_modules/
+PENDING.md
+graphify-out/

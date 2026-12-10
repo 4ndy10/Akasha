@@ -46,26 +46,31 @@ export function isHttpsRequest(req) {
   return isProd();
 }
 
+export const SYSTEM_OPEN_AT = '2026-12-16T10:00:00Z';
+export const SYSTEM_OPEN_LABEL = '16 de diciembre de 2026 a las 02:00 a. m. (hora de Tijuana, UTC-8)';
+
+export function getSystemOpenAtMs() {
+  const raw = !isProd() && process.env.AKASHA_OPEN_AT_TEST ? process.env.AKASHA_OPEN_AT_TEST : SYSTEM_OPEN_AT;
+  return Date.parse(raw);
+}
+
+export function isSystemOpenForRole(rol, nowMs = Date.now()) {
+  if (normalizeRole(rol) === 'staff') return true;
+  return nowMs >= getSystemOpenAtMs();
+}
+
+export function buildNotOpenPayload() {
+  return {
+    error: `Apertura programada: la Terminal Akasha estará disponible el ${SYSTEM_OPEN_LABEL}.`,
+    code: 'NOT_OPEN_YET',
+    openAt: SYSTEM_OPEN_AT,
+  };
+}
+
 export function readServerData(filename) {
   const baseDir = process.env.AKASHA_DATA_DIR || DATA_DIR;
   const fullPath = path.join(baseDir, filename);
   return JSON.parse(fs.readFileSync(fullPath, 'utf8'));
-}
-
-export function hashScryptPassword(password) {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const key = crypto.scryptSync(password, salt, 64).toString('hex');
-  return `scrypt:${salt}:${key}`;
-}
-
-export function verifyScryptPassword(password, stored) {
-  if (typeof password !== 'string' || typeof stored !== 'string') return false;
-  const parts = stored.split(':');
-  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
-  const [, salt, expectedHex] = parts;
-  const expected = Buffer.from(expectedHex, 'hex');
-  const derived = crypto.scryptSync(password, salt, expected.length);
-  return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
 }
 
 function hmacBase64Url(input, secret) {
@@ -173,29 +178,7 @@ export function getSession(req) {
   return { ...payload, rol: normalizeRole(payload.rol) };
 }
 
-export function normalizeKey(input) {
-  return String(input || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toUpperCase();
-}
-
-export function safeTextEqual(a, b) {
-  const ba = Buffer.from(String(a), 'utf8');
-  const bb = Buffer.from(String(b), 'utf8');
-  if (ba.length !== bb.length) return false;
-  return crypto.timingSafeEqual(ba, bb);
-}
-
-export function createTicketCode({ usuario, faccion, issuedAtUtc, verdictDigest }) {
-  const raw = `${usuario}|${faccion}|${issuedAtUtc}|${verdictDigest}`;
-  const hex = crypto.createHmac('sha256', getSecret()).update(raw).digest('hex').toUpperCase();
-  return `AK-${hex.slice(0, 4)}-${hex.slice(4, 8)}-${hex.slice(8, 12)}`;
-}
-
-// shortcut: in-memory login backoff resets across serverless cold starts (accepted in Q17);
+// ponytail: in-memory login backoff resets across serverless cold starts;
 // upgrade to Vercel KV/Upstash if cross-instance rate limiting is ever needed.
 const loginAttempts = new Map();
 

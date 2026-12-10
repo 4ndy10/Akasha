@@ -1,18 +1,17 @@
 import {
   appendSetCookie,
+  buildNotOpenPayload,
   checkLoginBackoff,
   clearLoginFailures,
   getClientKey,
+  isSystemOpenForRole,
   normalizeRole,
-  parseCookies,
   readJsonBody,
   readServerData,
   recordLoginFailure,
   sendJson,
   serializeCookie,
   signToken,
-  verifyScryptPassword,
-  verifyToken,
 } from '../../server/lib.js';
 
 export default async function handler(req, res) {
@@ -28,7 +27,6 @@ export default async function handler(req, res) {
   }
 
   const usuario = String(body.usuario || '').trim();
-  const password = String(body.password || '');
   const clientKey = getClientKey(req, usuario);
 
   const waitSec = checkLoginBackoff(clientKey);
@@ -40,17 +38,23 @@ export default async function handler(req, res) {
   }
 
   const { accounts } = readServerData('accounts.json');
-  const account = accounts.find((a) => a.usuario === usuario);
+  const account = usuario ? accounts.find((a) => a.usuario === usuario) : null;
 
-  if (!account || !verifyScryptPassword(password, account.hash)) {
+  if (!account) {
     const delay = recordLoginFailure(clientKey);
     return sendJson(res, 401, {
       error:
         delay > 0
-          ? `Credenciales no válidas. Espera ${delay} s antes de reintentar.`
-          : 'Credenciales no válidas. Verifica usuario y código de 3 dígitos.',
+          ? `Acceso no válido. Espera ${delay} s antes de reintentar.`
+          : 'Acceso no válido.',
       retryAfterSeconds: delay,
     });
+  }
+
+  const rol = normalizeRole(account.rol);
+  if (!isSystemOpenForRole(rol)) {
+    clearLoginFailures(clientKey);
+    return sendJson(res, 403, buildNotOpenPayload());
   }
 
   clearLoginFailures(clientKey);
@@ -59,20 +63,11 @@ export default async function handler(req, res) {
     faccion: account.faccion,
     nombreVisible: account.nombreVisible,
     avatar: account.avatar || null,
-    rol: normalizeRole(account.rol),
+    rol,
   };
 
   const token = signToken(user, 60 * 60 * 8);
   appendSetCookie(res, serializeCookie('akasha_session', token, { maxAge: 60 * 60 * 8, req }));
-
-  // Discard any unlocked-subphase cookie belonging to a different account on this browser
-  const cookies = parseCookies(req);
-  if (cookies.akasha_progress) {
-    const progress = verifyToken(cookies.akasha_progress);
-    if (!progress || progress.usuario !== account.usuario) {
-      appendSetCookie(res, serializeCookie('akasha_progress', '', { maxAge: 0, req }));
-    }
-  }
 
   return sendJson(res, 200, { user });
 }

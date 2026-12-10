@@ -1,78 +1,78 @@
 import { renderDecoder } from '../../modules/decodificador/view.js';
-import { renderNubes } from '../../modules/nubes/view.js';
 import {
-  exportCompactBackup,
+  clearProfileName,
   loadLocalProgress,
-  parseImportedBackup,
+  loadProfileName,
   saveLocalProgress,
+  saveProfileName,
 } from '../../modules/progreso/storage.js';
-import { renderTicketPanel } from '../../modules/ticket/view.js';
 
 const TABS = [
   { id: 'boletin', label: 'Boletín', color: 'rose' },
   { id: 'evidencias', label: 'Evidencias', color: 'sage' },
   { id: 'sospechosos', label: 'Sospechosos', color: 'peach' },
-  { id: 'nubes', label: 'Nubes de decisión', color: 'lavender' },
   { id: 'decodificador', label: 'Decodificador', color: 'sky' },
+  { id: 'perfil', label: 'Perfil', color: 'lavender' },
 ];
 
 const FACTION_NOTES = {
   Fireflies: 'Área de manufactura y piezas base del taller.',
   Lumoni: 'Área de ensamblaje y revisión de lotes.',
   Lostwings: 'Área de traslado, rutas exteriores y entrega.',
+  Taller: 'Registro operativo general del taller.',
 };
 
 export function renderCuaderno(root, { user, initialCaseState, api }) {
-  let caseState = initialCaseState;
-  let localState = loadLocalProgress(user.usuario);
+  const caseState = initialCaseState;
+  const localState = loadLocalProgress(user.usuario);
+  let displayName = loadProfileName(user.usuario, user.nombreVisible);
   let selectedItemId = null;
-  let cleanupTicket = null;
 
   function persistLocal() {
     saveLocalProgress(user.usuario, localState);
   }
 
-  function render() {
-    if (cleanupTicket) {
-      cleanupTicket();
-      cleanupTicket = null;
-    }
+  function syncDisplayedName() {
+    const topName = root.querySelector('[data-role="utility-display-name"]');
+    if (topName) topName.textContent = displayName;
+    const initials = getInitials(displayName || user.faccion);
+    root.querySelectorAll('[data-role="user-initials"]').forEach((el) => {
+      el.textContent = initials;
+    });
+    const profileHeading = root.querySelector('[data-role="profile-heading-name"]');
+    if (profileHeading) profileHeading.textContent = displayName;
+  }
 
+  function render() {
     const activeTab = localState.activeTab;
-    const isWideSpread = activeTab === 'nubes';
     const unlockedCount = caseState.unlockedSubphases.length;
     const totalCount = caseState.totalSubphases;
 
     root.innerHTML = `
       <div class="desk-shell is-notebook" data-faccion="${escapeAttr(user.faccion)}">
-        <header class="top-utility" aria-label="Barra de sesión y herramientas">
+        <header class="top-utility" aria-label="Barra de sesión">
           <div class="utility-identity">
             <span class="faction-dot" aria-hidden="true"></span>
-            <strong translate="no">${escapeHtml(user.nombreVisible)}</strong>
+            <strong translate="no" data-role="utility-display-name">${escapeHtml(displayName)}</strong>
             <span class="muted" translate="no">${escapeHtml(user.faccion)} · ${escapeHtml(user.usuario)}</span>
           </div>
           <div class="utility-actions">
-            <button type="button" class="btn-ghost" data-modal-open="closure">
-              ${localState.ticket ? 'Ver ticket emitido' : caseState.allUnlocked ? 'Cerrar caso y emitir ticket' : `Cierre (${unlockedCount}/${totalCount})`}
-            </button>
-            <button type="button" class="btn-ghost" data-modal-open="backup">Respaldo local</button>
             <button type="button" class="btn-ghost" data-action="logout">Cerrar sesión</button>
           </div>
         </header>
 
-        <main id="main-content" class="binder-frame ${isWideSpread ? 'is-wide-spread' : ''}">
+        <main id="main-content" class="binder-frame">
           <div class="binder-leather">
             <div class="binder-pages">
-              <!-- Left page (or compact header strip when Nubes uses full spread) -->
-              <section class="page page-left" aria-label="Índice y perfil del cuaderno">
+              <section class="page page-left" aria-label="Índice y archivo del cuaderno">
                 <div class="profile-strip">
                   <div class="profile-oval">
-                    <span class="profile-initials" aria-hidden="true">${escapeHtml(getInitials(user.nombreVisible || user.faccion))}</span>
+                    <span class="profile-initials" data-role="user-initials" aria-hidden="true">${escapeHtml(getInitials(displayName || user.faccion))}</span>
                     ${
                       user.avatar
                         ? `<img
                             src="${escapeAttr(user.avatar)}"
-                            alt="Retrato de ${escapeAttr(user.nombreVisible)}"
+                            alt="Retrato de ${escapeAttr(displayName)}"
                             width="58"
                             height="58"
                             class="profile-avatar-img"
@@ -106,20 +106,15 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
 
                 <div class="subphase-box">
                   <div class="subphase-head">
-                    <span>Progreso del archivo</span>
+                    <span>Archivo disponible</span>
                     <strong class="mono">${unlockedCount} / ${totalCount}</strong>
                   </div>
                   <ul class="subphase-list">
                     ${caseState.unlockedSubphases
                       .map((sp) => `<li class="is-open">${escapeHtml(sp.titulo)}</li>`)
                       .join('')}
-                    ${
-                      caseState.nextLocked
-                        ? `<li class="is-locked">${escapeHtml(caseState.nextLocked.titulo)}</li>`
-                        : ''
-                    }
                   </ul>
-                  ${renderUnlockFormHtml(caseState.nextLocked)}
+                  ${renderScheduleNoticeHtml(caseState.nextScheduled)}
                   ${renderStaffNoticeHtml(user, caseState)}
                 </div>
 
@@ -131,7 +126,6 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
                 <span></span><span></span><span></span>
               </div>
 
-              <!-- Right page (main detail / tool view) -->
               <section
                 class="page page-right"
                 role="tabpanel"
@@ -141,7 +135,6 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
               ></section>
             </div>
 
-            <!-- 5 fixed notebook tabs -->
             <nav class="binder-tabs" role="tablist" aria-label="Secciones del cuaderno">
               ${TABS.map((t) => {
                 const selected = t.id === activeTab;
@@ -164,39 +157,6 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
             </nav>
           </div>
         </main>
-
-        <!-- Closure & Ticket modal -->
-        <dialog class="akasha-dialog" data-dialog="closure" aria-label="Cierre del caso y ticket">
-          <div class="dialog-inner">
-            <div class="dialog-head">
-              <h2>Cierre del caso</h2>
-              <button type="button" class="btn-link" data-dialog-close>Cerrar ventana</button>
-            </div>
-            <div data-role="ticket-mount"></div>
-          </div>
-        </dialog>
-
-        <!-- Local progress export/import modal -->
-        <dialog class="akasha-dialog" data-dialog="backup" aria-label="Respaldo de progreso local">
-          <div class="dialog-inner">
-            <div class="dialog-head">
-              <h2>Respaldo de progreso local</h2>
-              <button type="button" class="btn-link" data-dialog-close>Cerrar ventana</button>
-            </div>
-            <p class="muted">
-              Copia este bloque JSON compacto para conservar tu tablero de nubes y notas locales en otro navegador. No sustituye la validación de subfases ni del cierre en servidor.
-            </p>
-            <div class="field">
-              <label for="backup-json">Bloque de respaldo (esquema v1)</label>
-              <textarea id="backup-json" rows="5" class="mono" spellcheck="false"></textarea>
-            </div>
-            <div class="dialog-actions">
-              <button type="button" class="btn-secondary" data-backup="copy">Copiar respaldo</button>
-              <button type="button" class="btn-primary" data-backup="import">Importar bloque pegado</button>
-            </div>
-            <p class="inline-note" data-role="backup-status" aria-live="polite"></p>
-          </div>
-        </dialog>
       </div>
     `;
 
@@ -232,14 +192,12 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
                       height="${active.imagenHeight || 1000}"
                       class="press-img"
                     />
-                    ${
-                      active.descargaOriginal
-                        ? `<figcaption>
-                            <span>${escapeHtml(active.nota || '')}</span>
-                            <a href="${escapeAttr(active.imagen)}" download class="btn-link">Descargar archivo PNG original</a>
-                          </figcaption>`
-                        : ''
-                    }
+                    <figcaption>
+                      <span>${escapeHtml(active.nota || '')}</span>
+                      <a href="${escapeAttr(active.imagen)}" download class="btn-link">
+                        ${active.descargaOriginal || /\.png$/i.test(active.imagen) ? 'Descargar archivo PNG original' : 'Descargar imagen'}
+                      </a>
+                    </figcaption>
                   </figure>
                 `
                 : active.nota
@@ -279,13 +237,19 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
                       loading="lazy"
                       class="evidence-img"
                     />
+                    <figcaption>
+                      <span>${escapeHtml(active.etiqueta || 'Archivo adjunto')}</span>
+                      <a href="${escapeAttr(active.imagen)}" download class="btn-link">
+                        ${/\.png$/i.test(active.imagen) ? 'Descargar archivo PNG original' : 'Descargar imagen'}
+                      </a>
+                    </figcaption>
                   </figure>
                 `
                 : ''
             }
           </article>
         `
-        : '<p class="muted">Aún no hay evidencias desbloqueadas.</p>';
+        : '<p class="muted">Aún no hay evidencias disponibles.</p>';
       return;
     }
 
@@ -302,6 +266,19 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
               <p class="muted">${escapeHtml(active.rol)}</p>
             </header>
             <div class="suspect-portrait">
+              <span class="suspect-monogram" aria-hidden="true">${escapeHtml(active.area.slice(0, 2).toUpperCase())}</span>
+              ${
+                active.avatar
+                  ? `<img
+                      src="${escapeAttr(active.avatar)}"
+                      alt="Retrato de ${escapeAttr(active.nombre)}"
+                      width="80"
+                      height="80"
+                      loading="lazy"
+                      class="suspect-avatar-img"
+                    />`
+                  : ''
+              }
               <img
                 src="/assets/retratos/frame-profile-picture.webp"
                 alt=""
@@ -310,25 +287,12 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
                 loading="lazy"
                 class="suspect-frame"
               />
-              <span class="suspect-monogram" aria-hidden="true">${escapeHtml(active.area.slice(0, 2).toUpperCase())}</span>
             </div>
             <p>${escapeHtml(active.resumen)}</p>
           </article>
         `
         : '<p class="muted">Aún no hay fichas de sospechosos disponibles.</p>';
-      return;
-    }
-
-    if (tab === 'nubes') {
-      leftIndex.innerHTML = '';
-      renderNubes(rightPanel, {
-        caseState,
-        graphState: localState.graph,
-        onChange(nextGraph) {
-          localState.graph = nextGraph;
-          persistLocal();
-        },
-      });
+      bindBrokenImageFallback(rightPanel, '.suspect-avatar-img');
       return;
     }
 
@@ -346,16 +310,130 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
         </div>
       `;
       renderDecoder(rightPanel);
+      return;
+    }
+
+    if (tab === 'perfil') {
+      leftIndex.innerHTML = `
+        <div class="profile-side-note">
+          <h3>Credencial del cuaderno</h3>
+          <p class="muted small">
+            Tu retrato, usuario y área asignada provienen del padrón oficial y permanecen en solo lectura.
+          </p>
+          <p class="muted small">
+            Puedes personalizar únicamente tu nombre visible en este navegador.
+          </p>
+        </div>
+      `;
+      rightPanel.innerHTML = `
+        <article class="detail-sheet profile-sheet">
+          <header class="detail-head">
+            <span class="faction-badge">${escapeHtml(user.faccion)}</span>
+            <h2 data-role="profile-heading-name" translate="no">${escapeHtml(displayName)}</h2>
+            <p class="muted">${escapeHtml(FACTION_NOTES[user.faccion] || 'Registro operativo del taller.')}</p>
+          </header>
+
+          <div class="profile-card">
+            <div class="profile-portrait-lg">
+              <span class="profile-initials-lg" data-role="user-initials" aria-hidden="true">${escapeHtml(getInitials(displayName || user.faccion))}</span>
+              ${
+                user.avatar
+                  ? `<img
+                      src="${escapeAttr(user.avatar)}"
+                      alt="Retrato de ${escapeAttr(displayName)}"
+                      width="94"
+                      height="94"
+                      class="profile-avatar-img-lg"
+                    />`
+                  : ''
+              }
+              <img
+                src="/assets/retratos/frame-profile-picture.webp"
+                alt=""
+                width="120"
+                height="120"
+                class="profile-frame-img-lg"
+              />
+            </div>
+
+            <dl class="profile-readonly">
+              <div>
+                <dt>Usuario de acceso</dt>
+                <dd class="mono" translate="no">${escapeHtml(user.usuario)}</dd>
+              </div>
+              <div>
+                <dt>Área asignada</dt>
+                <dd translate="no">${escapeHtml(user.faccion)}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <form class="profile-form" novalidate>
+            <div class="field">
+              <label for="profile-name-input">Nombre visible</label>
+              <input
+                id="profile-name-input"
+                name="nombreVisible"
+                type="text"
+                maxlength="60"
+                autocomplete="nickname"
+                value="${escapeAttr(displayName)}"
+                required
+              />
+            </div>
+
+            <div class="profile-actions">
+              <button type="submit" class="btn-primary">Guardar nombre</button>
+              <button type="button" class="btn-secondary" data-action="restore-name">
+                Restaurar nombre original
+              </button>
+            </div>
+
+            <p class="inline-note" data-role="profile-feedback" aria-live="polite"></p>
+          </form>
+        </article>
+      `;
+
+      bindBrokenImageFallback(rightPanel, '.profile-avatar-img-lg');
+      bindProfileForm(rightPanel);
     }
   }
 
+  function bindProfileForm(panel) {
+    const form = panel.querySelector('.profile-form');
+    const input = panel.querySelector('#profile-name-input');
+    const restoreBtn = panel.querySelector('[data-action="restore-name"]');
+    const feedback = panel.querySelector('[data-role="profile-feedback"]');
+    if (!form || !input || !restoreBtn || !feedback) return;
+
+    form.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const next = input.value.replace(/\s+/g, ' ').trim();
+      if (!next) {
+        feedback.textContent = 'Escribe un nombre visible para guardar.';
+        feedback.className = 'inline-note is-error';
+        input.focus();
+        return;
+      }
+      displayName = saveProfileName(user.usuario, next);
+      input.value = displayName;
+      syncDisplayedName();
+      feedback.textContent = 'Nombre visible guardado en este navegador.';
+      feedback.className = 'inline-note';
+    });
+
+    restoreBtn.addEventListener('click', () => {
+      clearProfileName(user.usuario);
+      displayName = user.nombreVisible;
+      input.value = displayName;
+      syncDisplayedName();
+      feedback.textContent = 'Se restauró el nombre original.';
+      feedback.className = 'inline-note';
+    });
+  }
+
   function bindEvents() {
-    const avatarImg = root.querySelector('.profile-avatar-img');
-    if (avatarImg) {
-      const hideBroken = () => avatarImg.remove();
-      avatarImg.addEventListener('error', hideBroken, { once: true });
-      if (avatarImg.complete && avatarImg.naturalWidth === 0) hideBroken();
-    }
+    bindBrokenImageFallback(root, '.profile-avatar-img');
 
     root.querySelectorAll('[data-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -366,117 +444,11 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
       });
     });
 
-    root.querySelectorAll('[data-select-item]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        selectedItemId = btn.dataset.selectItem;
-        mountActiveTab();
-        bindIndexClicks();
-      });
-    });
-
-    const unlockForm = root.querySelector('.unlock-form');
-    if (unlockForm) {
-      unlockForm.addEventListener('submit', async (ev) => {
-        ev.preventDefault();
-        const input = unlockForm.elements.unlockKey;
-        const msg = unlockForm.querySelector('[data-role="unlock-feedback"]');
-        const btn = unlockForm.querySelector('button[type="submit"]');
-        const key = input.value.trim();
-        if (!key) {
-          msg.textContent = 'Escribe una clave para probar el desbloqueo.';
-          msg.className = 'inline-note is-error';
-          input.focus();
-          return;
-        }
-        btn.disabled = true;
-        btn.textContent = 'Verificando…';
-        msg.textContent = '';
-
-        const res = await api.unlockSubphase(key);
-        if (res.ok && res.state) {
-          caseState = res.state;
-          selectedItemId = null;
-          render();
-        } else {
-          msg.textContent = res.error || 'No se pudo desbloquear la subfase.';
-          msg.className = 'inline-note is-error';
-          btn.disabled = false;
-          btn.textContent = 'Desbloquear subfase';
-        }
-      });
-    }
+    bindIndexClicks();
 
     const logoutBtn = root.querySelector('[data-action="logout"]');
     logoutBtn.addEventListener('click', async () => {
       await api.logout();
-    });
-
-    const closureDialog = root.querySelector('[data-dialog="closure"]');
-    const backupDialog = root.querySelector('[data-dialog="backup"]');
-    const ticketMount = root.querySelector('[data-role="ticket-mount"]');
-    const backupTextarea = root.querySelector('#backup-json');
-    const backupStatus = root.querySelector('[data-role="backup-status"]');
-
-    root.querySelectorAll('[data-modal-open]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const which = btn.dataset.modalOpen;
-        if (which === 'closure') {
-          if (cleanupTicket) cleanupTicket();
-          cleanupTicket = renderTicketPanel(ticketMount, {
-            caseState,
-            savedTicket: localState.ticket,
-            onSubmitClose: (payload) => api.submitClose(payload),
-            onTicketIssued(ticket) {
-              localState.ticket = ticket;
-              persistLocal();
-              const openBtn = root.querySelector('[data-modal-open="closure"]');
-              if (openBtn) openBtn.textContent = 'Ver ticket emitido';
-            },
-          });
-          closureDialog.showModal();
-        } else if (which === 'backup') {
-          backupTextarea.value = exportCompactBackup(user.usuario, localState);
-          backupStatus.textContent = '';
-          backupDialog.showModal();
-        }
-      });
-    });
-
-    closureDialog.addEventListener('close', () => {
-      if (cleanupTicket) {
-        cleanupTicket();
-        cleanupTicket = null;
-      }
-    });
-
-    root.querySelectorAll('[data-dialog-close]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        btn.closest('dialog')?.close();
-      });
-    });
-
-    root.querySelector('[data-backup="copy"]').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(backupTextarea.value);
-        backupStatus.textContent = 'Respaldo copiado al portapapeles.';
-        backupStatus.className = 'inline-note';
-      } catch {
-        backupStatus.textContent = 'Selecciona y copia el texto manualmente.';
-        backupStatus.className = 'inline-note is-warn';
-      }
-    });
-
-    root.querySelector('[data-backup="import"]').addEventListener('click', () => {
-      const parsed = parseImportedBackup(backupTextarea.value, user.usuario);
-      if (!parsed.ok) {
-        backupStatus.textContent = parsed.error;
-        backupStatus.className = 'inline-note is-error';
-        return;
-      }
-      localState = parsed.state;
-      persistLocal();
-      backupDialog.close();
-      render();
     });
   }
 
@@ -491,6 +463,14 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
   }
 
   render();
+}
+
+function bindBrokenImageFallback(container, selector) {
+  container.querySelectorAll(selector).forEach((img) => {
+    const hideBroken = () => img.remove();
+    img.addEventListener('error', hideBroken, { once: true });
+    if (img.complete && img.naturalWidth === 0) hideBroken();
+  });
 }
 
 function renderIndexList(heading, items, activeId, titleField, metaField) {
@@ -521,28 +501,13 @@ function renderIndexList(heading, items, activeId, titleField, metaField) {
   `;
 }
 
-function renderUnlockFormHtml(nextLocked) {
-  if (!nextLocked) {
-    return '<p class="inline-note">Todas las subfases están abiertas. Ya puedes emitir el ticket de cierre.</p>';
-  }
-  if (!nextLocked.releasedNow && nextLocked.releaseAt) {
-    const formatted = new Intl.DateTimeFormat('es-MX', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(new Date(nextLocked.releaseAt));
-    return `<p class="inline-note">Disponible a partir del ${escapeHtml(formatted)}.</p>`;
-  }
-  return `
-    <form class="unlock-form" novalidate>
-      <label for="unlock-key-input">Clave para abrir la siguiente subfase</label>
-      ${nextLocked.hint ? `<p class="muted small">${escapeHtml(nextLocked.hint)}</p>` : ''}
-      <div class="unlock-row">
-        <input id="unlock-key-input" name="unlockKey" type="text" autocomplete="off" spellcheck="false" placeholder="Escribe la clave…" />
-        <button type="submit" class="btn-primary">Desbloquear subfase</button>
-      </div>
-      <p class="inline-note" data-role="unlock-feedback" aria-live="polite"></p>
-    </form>
-  `;
+function renderScheduleNoticeHtml(nextScheduled) {
+  if (!nextScheduled?.releaseAt) return '';
+  const formatted = new Intl.DateTimeFormat('es-MX', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(nextScheduled.releaseAt));
+  return `<p class="muted small">Próxima entrega automática: ${escapeHtml(formatted)}.</p>`;
 }
 
 function renderStaffNoticeHtml(user, caseState) {

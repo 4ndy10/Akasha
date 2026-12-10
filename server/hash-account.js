@@ -1,18 +1,21 @@
-import { hashScryptPassword, normalizeRole } from './lib.js';
+import { normalizeRole } from './lib.js';
 
-const [, , usuario, digitos, rolArg] = process.argv;
+const [, , usuarioArg, faccionArg = 'Taller', nombreArg, rolArg = 'participante', avatarArg = null] = process.argv;
 const validRoles = new Set(['participante', 'staff']);
+const usuario = String(usuarioArg || '').trim();
 
-if (!usuario || !/^\d{3}$/.test(digitos || '') || (rolArg && !validRoles.has(rolArg))) {
-  console.error('Uso: node server/hash-account.js <Usuario> <3digitos> [participante|staff]');
-  console.error('Ejemplo: node server/hash-account.js FirefliesGaming2032 010 staff');
+if (!usuario || /\s/.test(usuario) || !validRoles.has(rolArg)) {
+  console.error('Uso: node server/hash-account.js <Usuario> [faccion] [nombreVisible] [participante|staff] [avatar]');
+  console.error('Ejemplo: node server/hash-account.js PruebaPiloto2032 Fireflies Piloto participante');
   process.exit(1);
 }
 
-const hash = hashScryptPassword(`${usuario}_${digitos}`);
+const entry = {
+  usuario,
+  faccion: String(faccionArg || 'Taller').trim() || 'Taller',
+  nombreVisible: String(nombreArg || usuario).trim() || usuario,
+  rol: normalizeRole(rolArg),
+  avatar: avatarArg && avatarArg !== 'null' ? avatarArg : null,
+};
 
-if (rolArg) {
-  console.log(JSON.stringify({ usuario, rol: normalizeRole(rolArg), hash }, null, 2));
-} else {
-  console.log(hash);
-}
+console.log(JSON.stringify(entry, null, 2));

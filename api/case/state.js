@@ -1,5 +1,5 @@
 import { buildCaseState } from '../../server/case-state.js';
-import { getSession, sendJson } from '../../server/lib.js';
+import { buildNotOpenPayload, getSession, isSystemOpenForRole, sendJson } from '../../server/lib.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -11,5 +11,9 @@ export default async function handler(req, res) {
     return sendJson(res, 401, { error: 'Inicia sesión para consultar el cuaderno.' });
   }
 
-  return sendJson(res, 200, buildCaseState(req, session));
+  if (!isSystemOpenForRole(session.rol)) {
+    return sendJson(res, 403, buildNotOpenPayload());
+  }
+
+  return sendJson(res, 200, buildCaseState(session));
 }

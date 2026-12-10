@@ -1,21 +1,19 @@
 {
-  "_nota": "Padrón privado en servidor — nunca exponer al cliente. Usar: node server/hash-account.js <Usuario> <3digitos> [participante|staff]",
+  "_nota": "Padrón privado en servidor (acceso únicamente por usuario, sin contraseñas) — nunca exponer al cliente. Usar: node server/hash-account.js <Usuario> [faccion] [nombreVisible] [participante|staff]",
   "accounts": [
     {
       "usuario": "StaffElaris2032",
       "faccion": "Taller",
       "nombreVisible": "Staff",
       "rol": "staff",
-      "avatar": null,
-      "hash": "scrypt:1e9b91bb7499102348610ca3575dcdd4:030c84d3ab1322c98a9ae61999ae9fc731635b245019de870d008d162819fcaffff08cd7c492f30e728e33aa1acfc5741b2a69c8169fdb18555cd5eba56f7f07"
+      "avatar": null
     },
     {
       "usuario": "PruebaPiloto2032",
       "faccion": "Fireflies",
       "nombreVisible": "Piloto",
       "rol": "participante",
-      "avatar": null,
-      "hash": "scrypt:7373a54b6bcb45a35fb0b180566d8ed6:9a14d06e186de1bebbb7b18b930516213bdf930112e812f3ba2b67be98d524c59bd7e2b50bac02badbd64c9b2dd511fb15d0213748d2bd265c732d7faa418732"
+      "avatar": null
     }
   ]
 }

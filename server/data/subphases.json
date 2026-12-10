@@ -1,12 +1,10 @@
 {
-  "_nota": "PLACEHOLDER DE PRUEBA — Reemplazar textos, claves y fechas opcionales releaseAt antes de publicar (ver PENDING.md).",
+  "_nota": "PLACEHOLDER DE PRUEBA — Reemplazar textos y fechas opcionales releaseAt antes de publicar (ver PENDING.md).",
   "subphases": [
     {
       "id": "subfase-1",
       "titulo": "Subfase 1: edición matutina y reporte inicial",
       "releaseAt": null,
-      "unlockKey": null,
-      "hint": null,
       "boletin": [
         {
           "id": "bol-118",
@@ -83,8 +81,6 @@
       "id": "subfase-2",
       "titulo": "Subfase 2: inspección del perímetro (placeholder)",
       "releaseAt": null,
-      "unlockKey": "REVISAR PERIMETRO",
-      "hint": "Clave provisional de prueba: frase oculta en los metadatos del ejemplar N.º 118 (decodificable en binario o Morse).",
       "boletin": [
         {
           "id": "bol-parte-2",
@@ -123,14 +119,12 @@
       "id": "subfase-3",
       "titulo": "Subfase 3: acta final del muelle (placeholder)",
       "releaseAt": null,
-      "unlockKey": "SECTOR NORTE",
-      "hint": "Clave provisional de prueba: sector citado en el parte de barrido (dos palabras).",
       "boletin": [
         {
           "id": "bol-parte-3",
           "titulo": "Acta de cierre de turno (placeholder)",
           "fecha": "09 dic. 2032",
-          "resumen": "Se recuperó el sello del muelle junto a la carga desviada. Con todas las subfases abiertas, ya puedes registrar tu resolución en el módulo de cierre.",
+          "resumen": "Se recuperó el sello del muelle junto a la carga desviada. Todas las subfases del archivo quedaron disponibles para consulta.",
           "imagen": null,
           "descargaOriginal": false,
           "nota": "Entrada provisional de subfase 3."
