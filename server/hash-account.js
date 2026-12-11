@@ -6,7 +6,7 @@ const usuario = String(usuarioArg || '').trim();
 
 if (!usuario || /\s/.test(usuario) || !validRoles.has(rolArg)) {
   console.error('Uso: node server/hash-account.js <Usuario> [faccion] [nombreVisible] [participante|staff] [avatar]');
-  console.error('Ejemplo: node server/hash-account.js PruebaPiloto2032 Fireflies Piloto participante');
+  console.error('Ejemplo: node server/hash-account.js LumoniAglaea2032 Lumoni Aglaea participante');
   process.exit(1);
 }
 

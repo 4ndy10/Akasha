@@ -67,8 +67,8 @@ assert.equal(dotsToBrailleChar([1, 2, 4, 5, 6]), '\u283b');
 assert.equal(decodeBraille(encodeBraille('Ñoño 2032').output).output, 'Ñoño 2032');
 
 // 2. Session token signing, cookie Secure flag & ephemeral dev secret vs prod fail-closed checks
-const tok = signToken({ usuario: 'SyntheticUser2032', rol: 'participante' }, 60);
-assert.equal(verifyToken(tok)?.usuario, 'SyntheticUser2032');
+const tok = signToken({ usuario: 'LumoniAglaea2032', rol: 'participante' }, 60);
+assert.equal(verifyToken(tok)?.usuario, 'LumoniAglaea2032');
 assert.equal(verifyToken(tok.slice(0, -2) + 'xx'), null);
 
 const localHttpReq = { headers: { host: 'localhost:3000' }, socket: { encrypted: false } };
@@ -122,19 +122,51 @@ assert.equal(isSystemOpenForRole('staff', beforeOpenMs), true);
 assert.equal(isSystemOpenForRole('participante', atOpenMs), true);
 assert.equal(isSystemOpenForRole('staff', atOpenMs), true);
 
-// 4. Real accounts.json structure check (passwordless user-only roster)
+// 4. Real accounts.json structure check (64 definitive accounts: 11 staff + 53 participante, no passwords/duplicates/accents/spaces)
 const realAccounts = readServerData('accounts.json').accounts;
-assert.equal(realAccounts.length, 2, 'accounts.json should hold only the 2 configured test accounts');
-const staffAcc = realAccounts.find((a) => a.usuario === 'StaffElaris2032');
-const pilotoAcc = realAccounts.find((a) => a.usuario === 'PruebaPiloto2032');
-assert.ok(staffAcc && staffAcc.rol === 'staff' && staffAcc.nombreVisible === 'Staff');
-assert.equal(staffAcc.faccion, 'Taller');
-assert.equal('hash' in staffAcc, false, 'accounts.json must not contain password hashes');
-assert.equal('password' in staffAcc, false);
-assert.ok(pilotoAcc && pilotoAcc.rol === 'participante' && pilotoAcc.nombreVisible === 'Piloto');
-assert.equal(pilotoAcc.faccion, 'Fireflies');
-assert.equal('hash' in pilotoAcc, false, 'accounts.json must not contain password hashes');
-assert.equal('password' in pilotoAcc, false);
+assert.equal(realAccounts.length, 64, 'accounts.json must hold the 64 definitive accounts');
+
+const seenUsers = new Set();
+const validRoles = new Set(['staff', 'participante']);
+const validFactions = new Set(['Fireflies', 'Lumoni', 'Lostwings']);
+let staffCount = 0;
+let participantCount = 0;
+
+for (const acc of realAccounts) {
+  assert.equal(typeof acc.usuario, 'string');
+  assert.match(
+    acc.usuario,
+    /^[A-Za-z0-9]+$/,
+    `usuario must contain only ASCII letters/digits with no spaces or accents: ${acc.usuario}`,
+  );
+  const lower = acc.usuario.toLowerCase();
+  assert.equal(seenUsers.has(lower), false, `Duplicate usuario detected: ${acc.usuario}`);
+  seenUsers.add(lower);
+
+  assert.ok(validRoles.has(acc.rol), `Invalid rol for ${acc.usuario}: ${acc.rol}`);
+  assert.ok(validFactions.has(acc.faccion), `Invalid faccion for ${acc.usuario}: ${acc.faccion}`);
+  assert.equal(typeof acc.nombreVisible, 'string');
+  assert.ok(acc.nombreVisible.trim().length > 0, `Empty nombreVisible for ${acc.usuario}`);
+  assert.equal('hash' in acc, false, `accounts.json must not contain password hashes (${acc.usuario})`);
+  assert.equal('password' in acc, false, `accounts.json must not contain passwords (${acc.usuario})`);
+
+  if (acc.rol === 'staff') staffCount += 1;
+  else participantCount += 1;
+}
+
+assert.equal(staffCount, 11, 'Expected 11 staff accounts');
+assert.equal(participantCount, 53, 'Expected 53 participante accounts');
+assert.equal(seenUsers.has('staffelaris2032'), false, 'Provisional StaffElaris2032 must be removed');
+assert.equal(seenUsers.has('pruebapiloto2032'), false, 'Provisional PruebaPiloto2032 must be removed');
+
+const realStaffAcc = realAccounts.find((a) => a.usuario === 'LumoniWriothesleyStaffElaris2032');
+const realPartAcc = realAccounts.find((a) => a.usuario === 'LumoniAglaea2032');
+const firefliesAcc = realAccounts.find((a) => a.usuario === 'FirefliesAlbedo2032');
+const lostwingsAcc = realAccounts.find((a) => a.usuario === 'LostwingsAlyosha2032');
+assert.ok(realStaffAcc && realStaffAcc.rol === 'staff' && realStaffAcc.faccion === 'Lumoni');
+assert.ok(realPartAcc && realPartAcc.rol === 'participante' && realPartAcc.faccion === 'Lumoni');
+assert.ok(firefliesAcc && firefliesAcc.rol === 'participante' && firefliesAcc.faccion === 'Fireflies');
+assert.ok(lostwingsAcc && lostwingsAcc.rol === 'participante' && lostwingsAcc.faccion === 'Lostwings');
 
 // 5. Removed modules & files must stay deleted; vercel.json must parse cleanly
 for (const removed of [
@@ -164,7 +196,7 @@ for (const asset of [
   assert.ok(fs.existsSync(asset), `Missing required public asset: ${asset}`);
 }
 
-// 6b. Login single-emblem sequence, staff-only archive box, and 5 uniform tab colors
+// 6b. Login single-emblem sequence, staff-only archive box, faction themes, and 5 uniform tab colors
 const accesoSrc = fs.readFileSync('src/views/acceso/acceso.js', 'utf8');
 assert.equal((accesoSrc.match(/emblema-akasha\.webp/g) || []).length, 1, 'Acceso must render a single clean emblem');
 assert.equal(accesoSrc.includes('emblem-medallion'), false, 'Second medallion emblem must stay removed');
@@ -174,16 +206,23 @@ assert.ok(accesoSrc.includes('Terminal Akasha'));
 
 const cuadernoSrc = fs.readFileSync('src/views/cuaderno/cuaderno.js', 'utf8');
 assert.ok(
-  cuadernoSrc.includes("function renderStaffArchiveBoxHtml(user, caseState)") &&
+  cuadernoSrc.includes('function renderStaffArchiveBoxHtml(user, caseState)') &&
     cuadernoSrc.includes("if (user.rol !== 'staff') return '';"),
   'Archivo disponible box must be exclusive to staff',
 );
 
 const cssSrc = fs.readFileSync('src/styles/base.css', 'utf8');
+for (const faction of validFactions) {
+  assert.ok(cssSrc.includes(`[data-faccion='${faction}']`), `Missing CSS faction theme for ${faction}`);
+}
 for (const hex of ['#14b3b4', '#078c96', '#065779', '#14337b', '#1b1363']) {
   assert.ok(cssSrc.includes(hex), `Missing tab palette color: ${hex}`);
 }
-assert.equal(/\.binder-tab\[aria-selected='true'\][^{]*\{[^}]*inset\s+\d+px/.test(cssSrc), false, 'Active tab must have uniform color without inset stripe');
+assert.equal(
+  /\.binder-tab\[aria-selected='true'\][^{]*\{[^}]*inset\s+\d+px/.test(cssSrc),
+  false,
+  'Active tab must have uniform color without inset stripe',
+);
 
 // 7. Client profile & tab storage checks (akasha:profile:<usuario>)
 const memStore = new Map();
@@ -198,56 +237,34 @@ Object.defineProperty(globalThis, 'localStorage', {
   },
 });
 try {
-  assert.equal(profileStorageKey('PruebaPiloto2032'), 'akasha:profile:PruebaPiloto2032');
-  assert.equal(loadProfileName('PruebaPiloto2032', 'Piloto'), 'Piloto');
-  assert.equal(saveProfileName('PruebaPiloto2032', '  Explorador   Norte  '), 'Explorador Norte');
-  assert.equal(loadProfileName('PruebaPiloto2032', 'Piloto'), 'Explorador Norte');
-  assert.equal(loadProfileName('StaffElaris2032', 'Staff'), 'Staff');
-  clearProfileName('PruebaPiloto2032');
-  assert.equal(loadProfileName('PruebaPiloto2032', 'Piloto'), 'Piloto');
+  assert.equal(profileStorageKey('LumoniAglaea2032'), 'akasha:profile:LumoniAglaea2032');
+  assert.equal(loadProfileName('LumoniAglaea2032', 'Aglaea'), 'Aglaea');
+  assert.equal(saveProfileName('LumoniAglaea2032', '  Exploradora   Norte  '), 'Exploradora Norte');
+  assert.equal(loadProfileName('LumoniAglaea2032', 'Aglaea'), 'Exploradora Norte');
+  assert.equal(loadProfileName('LumoniWriothesleyStaffElaris2032', 'Wriothesley'), 'Wriothesley');
+  clearProfileName('LumoniAglaea2032');
+  assert.equal(loadProfileName('LumoniAglaea2032', 'Aglaea'), 'Aglaea');
 
-  saveLocalProgress('PruebaPiloto2032', { activeTab: 'perfil' });
-  assert.equal(loadLocalProgress('PruebaPiloto2032').activeTab, 'perfil');
-  saveLocalProgress('PruebaPiloto2032', { activeTab: 'nubes' });
-  assert.equal(loadLocalProgress('PruebaPiloto2032').activeTab, 'boletin', 'Removed tabs must fall back to boletin');
+  saveLocalProgress('LumoniAglaea2032', { activeTab: 'perfil' });
+  assert.equal(loadLocalProgress('LumoniAglaea2032').activeTab, 'perfil');
+  saveLocalProgress('LumoniAglaea2032', { activeTab: 'nubes' });
+  assert.equal(loadLocalProgress('LumoniAglaea2032').activeTab, 'boletin', 'Removed tabs must fall back to boletin');
 } finally {
   if (prevLocalStorageDesc) Object.defineProperty(globalThis, 'localStorage', prevLocalStorageDesc);
   else delete globalThis.localStorage;
 }
 
-// 8. End-to-end serverless flow (pre-opening gate, user-only auth, automatic releaseAt, staff preview)
+// 8. End-to-end serverless flow using the real 64-account roster & staged subphases in os.tmpdir()
 const tmpDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'akasha-verify-'));
 try {
   const futureSubphaseIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
   const pastSubphaseIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   const baseSubphases = JSON.parse(fs.readFileSync('server/data/subphases.json', 'utf8'));
-  // subfase-1: releaseAt null (open), subfase-2: past releaseAt (open), subfase-3: future releaseAt (hidden for participant)
   baseSubphases.subphases[0].releaseAt = null;
   baseSubphases.subphases[1].releaseAt = pastSubphaseIso;
   baseSubphases.subphases[2].releaseAt = futureSubphaseIso;
   fs.writeFileSync(path.join(tmpDataDir, 'subphases.json'), JSON.stringify(baseSubphases));
-
-  fs.writeFileSync(
-    path.join(tmpDataDir, 'accounts.json'),
-    JSON.stringify({
-      accounts: [
-        {
-          usuario: 'FirefliesUno2032',
-          faccion: 'Fireflies',
-          nombreVisible: 'Uno',
-          avatar: null,
-          rol: 'participante',
-        },
-        {
-          usuario: 'LumoniStaff2032',
-          faccion: 'Lumoni',
-          nombreVisible: 'Staff Dos',
-          avatar: null,
-          rol: 'staff',
-        },
-      ],
-    }),
-  );
+  fs.copyFileSync('server/data/accounts.json', path.join(tmpDataDir, 'accounts.json'));
 
   process.env.AKASHA_DATA_DIR = tmpDataDir;
 
@@ -307,17 +324,24 @@ try {
   // --- Phase A: BEFORE scheduled opening (force future openAt) ---
   process.env.AKASHA_OPEN_AT_TEST = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
-  // Unknown user -> generic 401
-  const unknownLogin = await callHandler(loginHandler, {
-    method: 'POST',
-    body: { usuario: 'UsuarioInexistente2032' },
-  });
-  assert.equal(unknownLogin.status, 401);
+  // Unknown or retired provisional users -> generic 401
+  assert.equal(
+    (await callHandler(loginHandler, { method: 'POST', body: { usuario: 'UsuarioInexistente2032' } })).status,
+    401,
+  );
+  assert.equal(
+    (await callHandler(loginHandler, { method: 'POST', body: { usuario: 'StaffElaris2032' } })).status,
+    401,
+  );
+  assert.equal(
+    (await callHandler(loginHandler, { method: 'POST', body: { usuario: 'PruebaPiloto2032' } })).status,
+    401,
+  );
 
-  // Valid participant before opening -> 403 scheduled opening notice, no cookie set
+  // Real participant (LumoniAglaea2032) before opening -> 403 scheduled opening notice, no cookie set
   const blockedPartLogin = await callHandler(loginHandler, {
     method: 'POST',
-    body: { usuario: 'FirefliesUno2032' },
+    body: { usuario: 'LumoniAglaea2032' },
   });
   assert.equal(blockedPartLogin.status, 403);
   assert.equal(blockedPartLogin.json.openAt, SYSTEM_OPEN_AT);
@@ -326,7 +350,7 @@ try {
 
   // Participant with pre-existing session cookie before opening -> 403 on /api/case/state
   const forgedPartToken = signToken(
-    { usuario: 'FirefliesUno2032', faccion: 'Fireflies', nombreVisible: 'Uno', avatar: null, rol: 'participante' },
+    { usuario: 'LumoniAglaea2032', faccion: 'Lumoni', nombreVisible: 'Aglaea', avatar: null, rol: 'participante' },
     300,
   );
   jar.set('akasha_session', encodeURIComponent(forgedPartToken));
@@ -335,13 +359,15 @@ try {
   assert.equal(blockedPartState.json.openAt, SYSTEM_OPEN_AT);
   jar.clear();
 
-  // Staff before opening -> 200 login, 200 state with all subphases + staffAheadSubphases
+  // Real staff (LumoniWriothesleyStaffElaris2032) before opening -> 200 login, 200 state with all subphases + staffAheadSubphases
   const staffLoginBefore = await callHandler(loginHandler, {
     method: 'POST',
-    body: { usuario: 'LumoniStaff2032' },
+    body: { usuario: 'LumoniWriothesleyStaffElaris2032' },
   });
   assert.equal(staffLoginBefore.status, 200);
   assert.equal(staffLoginBefore.json.user.rol, 'staff');
+  assert.equal(staffLoginBefore.json.user.faccion, 'Lumoni');
+  assert.equal(staffLoginBefore.json.user.nombreVisible, 'Wriothesley');
   assert.equal(jar.has('akasha_progress'), false, 'akasha_progress cookie must never be set');
 
   const stStaff = await callHandler(stateHandler);
@@ -362,18 +388,20 @@ try {
   // --- Phase B: AFTER scheduled opening (force past openAt) ---
   process.env.AKASHA_OPEN_AT_TEST = new Date(Date.now() - 60 * 1000).toISOString();
 
-  // Participant logs in with usuario only (no password)
+  // Real participant (LumoniAglaea2032) logs in with usuario only (no password)
   const partLoginAfter = await callHandler(loginHandler, {
     method: 'POST',
-    body: { usuario: 'FirefliesUno2032' },
+    body: { usuario: 'LumoniAglaea2032' },
   });
   assert.equal(partLoginAfter.status, 200);
   assert.equal(partLoginAfter.json.user.rol, 'participante');
+  assert.equal(partLoginAfter.json.user.faccion, 'Lumoni');
+  assert.equal(partLoginAfter.json.user.nombreVisible, 'Aglaea');
   assert.equal(jar.has('akasha_progress'), false);
 
   const sessPart = await callHandler(sessionHandler);
   assert.equal(sessPart.status, 200);
-  assert.equal(sessPart.json.user.usuario, 'FirefliesUno2032');
+  assert.equal(sessPart.json.user.usuario, 'LumoniAglaea2032');
 
   // Participant automatically gets subfase-1 (null releaseAt) & subfase-2 (past releaseAt), NOT subfase-3 (future)
   const stPart = await callHandler(stateHandler, {
@@ -400,11 +428,21 @@ try {
   });
   assert.equal(deniedInspect.status, 403);
 
+  // Verify Fireflies & Lostwings participants also log in cleanly after opening
+  for (const [usuario, faccion] of [
+    ['FirefliesAlbedo2032', 'Fireflies'],
+    ['LostwingsAlyosha2032', 'Lostwings'],
+  ]) {
+    const res = await callHandler(loginHandler, { method: 'POST', body: { usuario } });
+    assert.equal(res.status, 200);
+    assert.equal(res.json.user.faccion, faccion);
+  }
+
   assert.equal((await callHandler(logoutHandler, { method: 'POST' })).status, 200);
   assert.equal((await callHandler(sessionHandler)).status, 401);
 
   console.log(
-    'ALL CHECKS PASSED: decoders, user-only auth, scheduled opening gate (2026-12-16T10:00:00Z), automatic releaseAt, staff preview, profile storage, EXIF, and cleanup.',
+    'ALL CHECKS PASSED: decoders, 64-account roster (11 staff / 53 participante), scheduled opening gate (2026-12-16T10:00:00Z), automatic releaseAt, staff preview, faction themes, profile storage, EXIF, and cleanup.',
   );
 } finally {
   delete process.env.AKASHA_DATA_DIR;
