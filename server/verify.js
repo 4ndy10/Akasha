@@ -164,6 +164,27 @@ for (const asset of [
   assert.ok(fs.existsSync(asset), `Missing required public asset: ${asset}`);
 }
 
+// 6b. Login single-emblem sequence, staff-only archive box, and 5 uniform tab colors
+const accesoSrc = fs.readFileSync('src/views/acceso/acceso.js', 'utf8');
+assert.equal((accesoSrc.match(/emblema-akasha\.webp/g) || []).length, 1, 'Acceso must render a single clean emblem');
+assert.equal(accesoSrc.includes('emblem-medallion'), false, 'Second medallion emblem must stay removed');
+assert.equal(accesoSrc.includes('placeholder'), false, 'Login input must have no placeholder');
+assert.ok(accesoSrc.includes('Bienvenido a...'));
+assert.ok(accesoSrc.includes('Terminal Akasha'));
+
+const cuadernoSrc = fs.readFileSync('src/views/cuaderno/cuaderno.js', 'utf8');
+assert.ok(
+  cuadernoSrc.includes("function renderStaffArchiveBoxHtml(user, caseState)") &&
+    cuadernoSrc.includes("if (user.rol !== 'staff') return '';"),
+  'Archivo disponible box must be exclusive to staff',
+);
+
+const cssSrc = fs.readFileSync('src/styles/base.css', 'utf8');
+for (const hex of ['#14b3b4', '#078c96', '#065779', '#14337b', '#1b1363']) {
+  assert.ok(cssSrc.includes(hex), `Missing tab palette color: ${hex}`);
+}
+assert.equal(/\.binder-tab\[aria-selected='true'\][^{]*\{[^}]*inset\s+\d+px/.test(cssSrc), false, 'Active tab must have uniform color without inset stripe');
+
 // 7. Client profile & tab storage checks (akasha:profile:<usuario>)
 const memStore = new Map();
 const prevLocalStorageDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');

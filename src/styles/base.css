@@ -51,11 +51,11 @@
   --danger: #9b1c1c;
   --warn: #8c5a0b;
 
-  --tab-rose: #f4b8b8;
-  --tab-sage: #bdd5a8;
-  --tab-peach: #f4be95;
-  --tab-lavender: #cbb0f2;
-  --tab-sky: #acc4f6;
+  --tab-boletin: #14b3b4;
+  --tab-evidencias: #078c96;
+  --tab-sospechosos: #065779;
+  --tab-decodificador: #14337b;
+  --tab-perfil: #1b1363;
 
   --font-display: 'Denora', Georgia, serif;
   --font-body: 'Relationship of Melodrame', Georgia, 'Times New Roman', serif;
@@ -212,23 +212,46 @@ p {
   box-shadow: 0 22px 48px rgba(0, 0, 0, 0.44), inset 0 0 0 1px var(--paper-rule);
 }
 
-.login-splash {
+.login-emblem-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.15rem;
+}
+
+.splash-emblem {
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  display: block;
+  opacity: 0;
+  animation: akashaEmblemFade 850ms ease-out forwards;
+}
+
+.login-intro {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1.5rem;
-  min-height: 220px;
-  padding: 0.75rem 0.25rem;
+  gap: 0.9rem;
+  min-height: 92px;
+  padding: 0.25rem 0 0.5rem;
+  transition: opacity 220ms ease-out, transform 220ms ease-out;
 }
 
-.splash-emblem {
-  width: 112px;
-  height: 112px;
-  object-fit: contain;
-  display: block;
+.login-intro.is-exiting {
   opacity: 0;
-  animation: akashaEmblemFade 900ms ease-out forwards;
+  transform: translateY(-6px);
+}
+
+.login-welcome {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 1.12rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--accent-dark);
+  text-align: center;
+  animation: akashaWelcomeIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .splash-bar-track {
@@ -247,14 +270,27 @@ p {
   animation: akashaBarFill 1100ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.login-sheet.is-ready .login-stage {
-  animation: akashaStageIn 220ms ease-out both;
+.login-header {
+  text-align: center;
+  margin-bottom: 1.35rem;
+}
+
+.login-header h1 {
+  font-size: 2rem;
+}
+
+.login-sheet[data-phase='ready'] .login-brand-title {
+  animation: akashaTitleReveal 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.login-sheet[data-phase='ready'] .login-form {
+  animation: akashaFormIn 340ms ease-out 130ms both;
 }
 
 @keyframes akashaEmblemFade {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: scale(0.94);
   }
   to {
     opacity: 1;
@@ -277,47 +313,43 @@ p {
   }
 }
 
-@keyframes akashaStageIn {
+/* Animation 1: rising fade with tracking settle for "Bienvenido a..." */
+@keyframes akashaWelcomeIn {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(10px);
+    letter-spacing: 0.14em;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: 0.04em;
+  }
+}
+
+/* Animation 2: horizontal center reveal with scale settle for "Terminal Akasha" */
+@keyframes akashaTitleReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+    clip-path: inset(0 28% 0 28%);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes akashaFormIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.login-header {
-  text-align: center;
-  margin-bottom: 1.4rem;
-}
-
-.login-header h1 {
-  font-size: 2rem;
-}
-
-.login-header p {
-  margin-inline: auto;
-}
-
-.emblem-medallion {
-  width: 104px;
-  height: 104px;
-  margin: 0 auto 0.85rem;
-  border-radius: 50%;
-  background: #faf6ee;
-  border: 2px solid var(--accent-ring);
-  display: grid;
-  place-items: center;
-  box-shadow: 0 4px 12px rgba(10, 82, 71, 0.14);
-}
-
-.emblem-img {
-  width: 78px;
-  height: 78px;
-  object-fit: contain;
-  display: block;
 }
 
 /* Forms & Buttons */
@@ -529,11 +561,13 @@ fieldset legend {
   grid-template-columns: 1fr auto;
   background: linear-gradient(160deg, var(--leather) 0%, var(--leather-dark) 100%);
   border-radius: 16px;
-  padding: 1.05rem 0.65rem 1.05rem 1.05rem;
+  padding: 1.05rem 0.9rem 1.05rem 1.05rem;
   box-shadow: 0 26px 56px rgba(0, 0, 0, 0.48), inset 0 0 0 2px var(--leather-stitch);
 }
 
 .binder-pages {
+  position: relative;
+  z-index: 2;
   display: grid;
   grid-template-columns: minmax(300px, 0.88fr) 24px minmax(0, 1.35fr);
   min-height: 76dvh;
@@ -578,42 +612,78 @@ fieldset legend {
 
 /* 5 physical tabs along right edge on desktop */
 .binder-tabs {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 0.45rem;
-  padding: 0.65rem 0 0.65rem 0.25rem;
+  gap: 0.48rem;
+  margin-left: -8px;
+  padding: 0.65rem 0.9rem 0.65rem 0;
 }
 
 .binder-tab {
-  border: 1px solid rgba(30, 26, 23, 0.24);
-  border-left: none;
+  position: relative;
+  border: none;
   border-radius: 0 8px 8px 0;
-  padding: 0.72rem 0.82rem 0.72rem 0.68rem;
+  padding: 0.72rem 0.95rem 0.72rem 1.3rem;
   text-align: left;
   font-family: var(--font-ui);
   font-size: 0.88rem;
   font-weight: 600;
-  color: var(--ink);
-  min-width: 146px;
+  min-width: 156px;
   cursor: pointer;
-  box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.22);
-  transition: transform 140ms ease, filter 140ms ease;
+  opacity: 0.72;
+  filter: saturate(0.86);
+  transform: translateX(-4px);
+  box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.22);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease, filter 160ms ease,
+    box-shadow 180ms ease;
 }
 
-.binder-tab.is-rose { background: var(--tab-rose); }
-.binder-tab.is-sage { background: var(--tab-sage); }
-.binder-tab.is-peach { background: var(--tab-peach); }
-.binder-tab.is-lavender { background: var(--tab-lavender); }
-.binder-tab.is-sky { background: var(--tab-sky); }
+.binder-tab.is-boletin {
+  background: var(--tab-boletin);
+  color: #0d2326;
+}
+
+.binder-tab.is-evidencias {
+  background: var(--tab-evidencias);
+  color: #fdfbf7;
+}
+
+.binder-tab.is-sospechosos {
+  background: var(--tab-sospechosos);
+  color: #fdfbf7;
+}
+
+.binder-tab.is-decodificador {
+  background: var(--tab-decodificador);
+  color: #fdfbf7;
+}
+
+.binder-tab.is-perfil {
+  background: var(--tab-perfil);
+  color: #fdfbf7;
+}
 
 .binder-tab[aria-selected='true'] {
-  transform: translateX(4px);
-  box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.32), inset 4px 0 0 var(--accent-dark);
+  z-index: 3;
+  opacity: 1;
+  filter: none;
+  transform: translateX(12px);
+  box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.36);
 }
 
-.binder-tab:hover:not([aria-selected='true']) {
-  filter: brightness(0.96);
+.binder-tab:hover:not([aria-selected='true']),
+.binder-tab:focus-visible:not([aria-selected='true']) {
+  opacity: 0.94;
+  filter: saturate(1);
+  transform: translateX(3px);
+}
+
+.binder-tab:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
 }
 
 /* Left page profile & progress */
@@ -1065,22 +1135,35 @@ fieldset legend {
     order: -1;
     flex-direction: row;
     overflow-x: auto;
-    padding: 0 0 0.55rem;
+    min-width: 0;
+    max-width: 100%;
+    margin-left: 0;
+    padding: 0.3rem 0.1rem 0.55rem;
     gap: 0.35rem;
   }
 
   .binder-tab {
-    border: 1px solid rgba(30, 26, 23, 0.25);
+    border: none;
     border-radius: 6px 6px 0 0;
     min-width: auto;
+    flex-shrink: 0;
     white-space: nowrap;
-    padding: 0.5rem 0.72rem;
+    padding: 0.52rem 0.78rem;
     font-size: 0.86rem;
+    opacity: 0.74;
+    transform: translateY(2px);
   }
 
   .binder-tab[aria-selected='true'] {
+    opacity: 1;
     transform: translateY(-2px);
-    box-shadow: inset 0 3px 0 var(--accent-dark);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.32);
+  }
+
+  .binder-tab:hover:not([aria-selected='true']),
+  .binder-tab:focus-visible:not([aria-selected='true']) {
+    opacity: 0.95;
+    transform: translateY(0);
   }
 
   .binder-pages {
@@ -1117,9 +1200,13 @@ fieldset legend {
     scroll-behavior: auto !important;
   }
 
-  .splash-emblem {
+  .splash-emblem,
+  .login-welcome,
+  .login-brand-title,
+  .login-form {
     opacity: 1;
     transform: none;
+    clip-path: none;
   }
 
   .splash-bar-fill {

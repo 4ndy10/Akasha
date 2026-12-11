@@ -8,11 +8,11 @@ import {
 } from '../../modules/progreso/storage.js';
 
 const TABS = [
-  { id: 'boletin', label: 'Boletín', color: 'rose' },
-  { id: 'evidencias', label: 'Evidencias', color: 'sage' },
-  { id: 'sospechosos', label: 'Sospechosos', color: 'peach' },
-  { id: 'decodificador', label: 'Decodificador', color: 'sky' },
-  { id: 'perfil', label: 'Perfil', color: 'lavender' },
+  { id: 'boletin', label: 'Boletín' },
+  { id: 'evidencias', label: 'Evidencias' },
+  { id: 'sospechosos', label: 'Sospechosos' },
+  { id: 'decodificador', label: 'Decodificador' },
+  { id: 'perfil', label: 'Perfil' },
 ];
 
 const FACTION_NOTES = {
@@ -45,8 +45,6 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
 
   function render() {
     const activeTab = localState.activeTab;
-    const unlockedCount = caseState.unlockedSubphases.length;
-    const totalCount = caseState.totalSubphases;
 
     root.innerHTML = `
       <div class="desk-shell is-notebook" data-faccion="${escapeAttr(user.faccion)}">
@@ -104,19 +102,7 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
                   </div>
                 </div>
 
-                <div class="subphase-box">
-                  <div class="subphase-head">
-                    <span>Archivo disponible</span>
-                    <strong class="mono">${unlockedCount} / ${totalCount}</strong>
-                  </div>
-                  <ul class="subphase-list">
-                    ${caseState.unlockedSubphases
-                      .map((sp) => `<li class="is-open">${escapeHtml(sp.titulo)}</li>`)
-                      .join('')}
-                  </ul>
-                  ${renderScheduleNoticeHtml(caseState.nextScheduled)}
-                  ${renderStaffNoticeHtml(user, caseState)}
-                </div>
+                ${renderStaffArchiveBoxHtml(user, caseState)}
 
                 <div class="left-index" data-role="left-index"></div>
               </section>
@@ -143,7 +129,7 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
                     type="button"
                     role="tab"
                     id="tab-${t.id}"
-                    class="binder-tab is-${t.color}"
+                    class="binder-tab is-${t.id}"
                     data-tab="${t.id}"
                     aria-selected="${selected}"
                     aria-controls="panel-${t.id}"
@@ -501,13 +487,24 @@ function renderIndexList(heading, items, activeId, titleField, metaField) {
   `;
 }
 
-function renderScheduleNoticeHtml(nextScheduled) {
-  if (!nextScheduled?.releaseAt) return '';
-  const formatted = new Intl.DateTimeFormat('es-MX', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(nextScheduled.releaseAt));
-  return `<p class="muted small">Próxima entrega automática: ${escapeHtml(formatted)}.</p>`;
+function renderStaffArchiveBoxHtml(user, caseState) {
+  if (user.rol !== 'staff') return '';
+  const unlockedCount = caseState.unlockedSubphases.length;
+  const totalCount = caseState.totalSubphases;
+  return `
+    <div class="subphase-box">
+      <div class="subphase-head">
+        <span>Archivo disponible</span>
+        <strong class="mono">${unlockedCount} / ${totalCount}</strong>
+      </div>
+      <ul class="subphase-list">
+        ${caseState.unlockedSubphases
+          .map((sp) => `<li class="is-open">${escapeHtml(sp.titulo)}</li>`)
+          .join('')}
+      </ul>
+      ${renderStaffNoticeHtml(user, caseState)}
+    </div>
+  `;
 }
 
 function renderStaffNoticeHtml(user, caseState) {
