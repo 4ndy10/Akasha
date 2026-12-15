@@ -1,5 +1,5 @@
 {
-  "_nota": "PLACEHOLDER DE PRUEBA — Reemplazar textos y fechas opcionales releaseAt antes de publicar (ver PENDING.md).",
+  "_nota": "Archivo de subfases del caso (fechas opcionales releaseAt en ISO-8601 UTC; null = disponible de inmediato).",
   "subphases": [
     {
       "id": "subfase-1",
@@ -15,42 +15,20 @@
           "imagenWidth": 1291,
           "imagenHeight": 1941,
           "descargaOriginal": true,
-          "nota": "Conserva el archivo original en PNG sin recomprimir para inspección de archivo."
+          "nota": "Archivo original en PNG sin recomprimir."
         }
       ],
       "evidencias": [
         {
           "id": "ev-boletin-118",
           "tipoNodo": "pista",
-          "titulo": "Ejemplar original N.º 118",
-          "etiqueta": "Archivo de prensa",
-          "descripcion": "Copia archivada de la edición matutina. Conviene revisar el archivo original completo y contrastar sus datos con el decodificador.",
+          "titulo": "Oceanside Refugees News · 1.ª edición (N.º 118)",
+          "etiqueta": "Prensa · 07/12/2032",
+          "descripcion": "Ejemplar archivado correspondiente a la primera edición de prensa del 7 de diciembre de 2032, conservado en formato PNG original.",
           "imagen": "/assets/evidencias/0.png",
           "imagenWidth": 1291,
           "imagenHeight": 1941,
           "marco": "none"
-        },
-        {
-          "id": "ev-chaleco-norte",
-          "tipoNodo": "objeto",
-          "titulo": "Chaleco con insignia de Lostwings",
-          "etiqueta": "Objeto recuperado · placeholder",
-          "descripcion": "Hallado semienterrado cerca del lindero norte tras la ventisca de la madrugada, sin su carga ligera habitual.",
-          "imagen": "/assets/evidencias/polaroid-single.webp",
-          "imagenWidth": 1660,
-          "imagenHeight": 2036,
-          "marco": "polaroid"
-        },
-        {
-          "id": "ev-registro-ventanilla",
-          "tipoNodo": "pista",
-          "titulo": "Hoja de salida en ventanilla",
-          "etiqueta": "Registro interno · placeholder",
-          "descripcion": "Anotaciones de relevo entre los muelles y el lindero norte. Dos salidas figuran sin hora de regreso confirmada.",
-          "imagen": "/assets/evidencias/polaroid-multiple.webp",
-          "imagenWidth": 360,
-          "imagenHeight": 400,
-          "marco": "polaroid"
         }
       ],
       "sospechosos": [
@@ -79,30 +57,54 @@
     },
     {
       "id": "subfase-2",
-      "titulo": "Subfase 2: inspección del perímetro (placeholder)",
+      "titulo": "Subfase 2: edición nocturna y registros del perímetro",
       "releaseAt": null,
       "boletin": [
         {
-          "id": "bol-parte-2",
-          "titulo": "Parte interno de barrido · Sector Norte (placeholder)",
-          "fecha": "08 dic. 2032",
-          "resumen": "El equipo de barrido confirmó huellas hacia el muelle auxiliar y un cabo guía suelto junto a la puerta lateral cerrada desde el interior.",
-          "imagen": null,
-          "descargaOriginal": false,
-          "nota": "Entrada provisional de subfase 2."
+          "id": "bol-122",
+          "titulo": "Oceanside Refugees News · N.º 122 — Accidentes naturales: Cabaña de Claus encerrada",
+          "fecha": "12 dic. 2032 · Edición nocturna",
+          "resumen": "Segunda edición nocturna de Oceanside Refugees News bajo el titular «Accidentes naturales: Cabaña de Claus encerrada». Informa sobre el aislamiento de la cabaña por la caída de árboles sobre los accesos principales durante la ventisca y el hallazgo de enviados de Lostwings en el perímetro exterior.",
+          "imagen": "/assets/evidencias/1.png",
+          "imagenWidth": 1291,
+          "imagenHeight": 1941,
+          "descargaOriginal": true,
+          "nota": "Archivo original en PNG sin recomprimir."
         }
       ],
       "evidencias": [
         {
-          "id": "ev-cabo-guia",
+          "id": "ev-boletin-122",
+          "tipoNodo": "pista",
+          "titulo": "Oceanside Refugees News · 2.ª edición (N.º 122)",
+          "etiqueta": "Prensa · 12/12/2032 · Edición nocturna",
+          "descripcion": "Ejemplar archivado correspondiente a la segunda edición nocturna de prensa del 12 de diciembre de 2032, conservado en formato PNG original.",
+          "imagen": "/assets/evidencias/1.png",
+          "imagenWidth": 1291,
+          "imagenHeight": 1941,
+          "marco": "none"
+        },
+        {
+          "id": "ev-pase-salida",
           "tipoNodo": "objeto",
-          "titulo": "Cabo guía cortado (placeholder)",
-          "etiqueta": "Objeto recuperado · subfase 2",
-          "descripcion": "Cuerda reglamentaria para cruce en ventisca encontrada con un corte limpio cerca del portón norte.",
-          "imagen": "/assets/evidencias/polaroid-single.webp",
-          "imagenWidth": 1660,
-          "imagenHeight": 2036,
-          "marco": "polaroid"
+          "titulo": "Pase autorizado de salida exterior",
+          "etiqueta": "Documento oficial · /WRIO'S workshop",
+          "descripcion": "Registro documental del pase autorizado de salida al exterior emitido por /WRIO'S workshop, conservado en formato PNG original para consulta de archivo.",
+          "imagen": "/assets/evidencias/pase_salida.png",
+          "imagenWidth": 2184,
+          "imagenHeight": 3089,
+          "marco": "none"
+        },
+        {
+          "id": "ev-perimetro-exterior",
+          "tipoNodo": "pista",
+          "titulo": "Captura del perímetro exterior",
+          "etiqueta": "Registro fotográfico procesado",
+          "descripcion": "Registro fotográfico procesado correspondiente al perímetro exterior del complejo, archivado en formato PNG original.",
+          "imagen": "/assets/evidencias/lostwing_.png",
+          "imagenWidth": 1620,
+          "imagenHeight": 1217,
+          "marco": "none"
         }
       ],
       "sospechosos": [
@@ -114,36 +116,6 @@
           "resumen": "Reportó ausencias inusuales durante el descanso de quince minutos en la cabaña."
         }
       ]
-    },
-    {
-      "id": "subfase-3",
-      "titulo": "Subfase 3: acta final del muelle (placeholder)",
-      "releaseAt": null,
-      "boletin": [
-        {
-          "id": "bol-parte-3",
-          "titulo": "Acta de cierre de turno (placeholder)",
-          "fecha": "09 dic. 2032",
-          "resumen": "Se recuperó el sello del muelle junto a la carga desviada. Todas las subfases del archivo quedaron disponibles para consulta.",
-          "imagen": null,
-          "descargaOriginal": false,
-          "nota": "Entrada provisional de subfase 3."
-        }
-      ],
-      "evidencias": [
-        {
-          "id": "ev-sello-muelle",
-          "tipoNodo": "objeto",
-          "titulo": "Sello del muelle auxiliar (placeholder)",
-          "etiqueta": "Objeto clave · subfase 3",
-          "descripcion": "Precinto numerado que solo debía abrirse al llegar a la cabaña; coincide con la ruta del chaleco recuperado.",
-          "imagen": "/assets/evidencias/polaroid-multiple.webp",
-          "imagenWidth": 360,
-          "imagenHeight": 400,
-          "marco": "polaroid"
-        }
-      ],
-      "sospechosos": []
     }
   ]
 }

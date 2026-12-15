@@ -181,11 +181,72 @@ for (const removed of [
 const vercelCfg = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
 assert.equal(vercelCfg.outputDirectory, 'dist');
 
-// 6. Preserve 0.png EXIF chunk & verify emblem + normalized local fonts
+// 6. Preserve 0.png & 1.png EXIF chunks, verify evidences, avatars, and subphases content
 const png0 = fs.readFileSync('public/assets/evidencias/0.png');
 assert.ok(png0.includes(Buffer.from('eXIf')), '0.png must keep its eXIf chunk');
+const png1 = fs.readFileSync('public/assets/evidencias/1.png');
+assert.ok(png1.includes(Buffer.from('eXIf')), '1.png must keep its eXIf chunk');
+assert.equal(
+  fs.existsSync('public/assets/evidencias/lostwing_body.png'),
+  false,
+  'Legacy duplicate lostwing_body.png must be removed',
+);
+
+const portraitDirEntries = new Set(fs.readdirSync('public/assets/retratos'));
+const pfpFiles = [...portraitDirEntries].filter((f) => f.endsWith('_PFP.webp'));
+assert.equal(pfpFiles.length, 61, 'Expected 61 profile .webp files in public/assets/retratos/');
+
+let assignedAvatars = 0;
+for (const acc of realAccounts) {
+  if (acc.avatar !== null) {
+    assert.match(acc.avatar, /^\/assets\/retratos\/[A-Za-z0-9_]+\.webp$/);
+    const fname = path.basename(acc.avatar);
+    assert.ok(portraitDirEntries.has(fname), `Missing avatar file (exact case): ${fname}`);
+    assignedAvatars += 1;
+  }
+}
+assert.equal(assignedAvatars, 59, 'Expected 59 accounts linked to profile .webp files');
+for (const fallbackUser of [
+  'LostwingsAnaxagoras2032',
+  'LostwingsCaroSP2032',
+  'LostwingsSunbringer2032',
+  'LumoniBailu2032',
+  'FirefliesFlins2032',
+]) {
+  const acc = realAccounts.find((a) => a.usuario === fallbackUser);
+  assert.equal(acc?.avatar, null, `${fallbackUser} must keep null fallback avatar`);
+}
+
+const realSubphases = readServerData('subphases.json').subphases;
+const allBoletin = realSubphases.flatMap((sp) => sp.boletin || []);
+const allEvidencias = realSubphases.flatMap((sp) => sp.evidencias || []);
+assert.equal(allBoletin.length, 2, 'Expected 2 real boletin entries');
+assert.deepEqual(
+  allBoletin.map((b) => b.imagen),
+  ['/assets/evidencias/0.png', '/assets/evidencias/1.png'],
+);
+assert.deepEqual(
+  allEvidencias.map((e) => e.imagen),
+  [
+    '/assets/evidencias/0.png',
+    '/assets/evidencias/1.png',
+    '/assets/evidencias/pase_salida.png',
+    '/assets/evidencias/lostwing_.png',
+  ],
+);
+for (const entry of [...allBoletin, ...allEvidencias]) {
+  assert.equal(
+    /placeholder|polaroid/i.test(JSON.stringify(entry)),
+    false,
+    `No placeholder or polaroid allowed in boletin/evidencias: ${entry.id}`,
+  );
+}
 
 for (const asset of [
+  'public/assets/evidencias/0.png',
+  'public/assets/evidencias/1.png',
+  'public/assets/evidencias/pase_salida.png',
+  'public/assets/evidencias/lostwing_.png',
   'public/assets/texturas/emblema-akasha.webp',
   'public/favicon.png',
   'public/fonts/denora.otf',
@@ -262,7 +323,14 @@ try {
   const baseSubphases = JSON.parse(fs.readFileSync('server/data/subphases.json', 'utf8'));
   baseSubphases.subphases[0].releaseAt = null;
   baseSubphases.subphases[1].releaseAt = pastSubphaseIso;
-  baseSubphases.subphases[2].releaseAt = futureSubphaseIso;
+  baseSubphases.subphases.push({
+    id: 'subfase-3',
+    titulo: 'Subfase 3 (fixture de verificación de calendario)',
+    releaseAt: futureSubphaseIso,
+    boletin: [],
+    evidencias: [{ id: 'ev-future-fixture', tipoNodo: 'pista', titulo: 'Fixture', descripcion: 'Fixture' }],
+    sospechosos: [],
+  });
   fs.writeFileSync(path.join(tmpDataDir, 'subphases.json'), JSON.stringify(baseSubphases));
   fs.copyFileSync('server/data/accounts.json', path.join(tmpDataDir, 'accounts.json'));
 
