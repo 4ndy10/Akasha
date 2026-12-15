@@ -262,7 +262,7 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
             <p>${escapeHtml(active.resumen)}</p>
           </article>
         `
-        : '<p class="muted">Aún no hay fichas de sospechosos disponibles.</p>';
+        : '<p class="muted">En esta pestaña encontrarás a aquellas personas que hayan sido nombradas sospechosas de algo. Toma en cuenta las pistas recolectadas e indica a tu gerente inmediato sobre tus sospechas, se registrará en esta plataforma tu mención de manera anónima. :)</p>';
       bindBrokenImageFallback(rightPanel, '.suspect-avatar-img');
       return;
     }

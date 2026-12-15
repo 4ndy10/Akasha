@@ -31,29 +31,7 @@
           "marco": "none"
         }
       ],
-      "sospechosos": [
-        {
-          "id": "sosp-a",
-          "nombre": "Encargado de turno norte (placeholder)",
-          "area": "Fireflies",
-          "rol": "Control de piezas y cierre de portones laterales",
-          "resumen": "Solicitó cerrar las puertas laterales por dentro antes del cambio de turno para conservar el calor del recinto."
-        },
-        {
-          "id": "sosp-b",
-          "nombre": "Enlace de ensamblaje (placeholder)",
-          "area": "Lumoni",
-          "rol": "Revisión de lotes antes de entrega",
-          "resumen": "Detuvo un lote completo al cierre por una pieza desviada; permaneció en mesa de trabajo durante la madrugada."
-        },
-        {
-          "id": "sosp-c",
-          "nombre": "Repartidor de ruta norte (placeholder)",
-          "area": "Lostwings",
-          "rol": "Traslado de cargas ligeras hacia la cabaña",
-          "resumen": "Registrado en la salida hacia el lindero norte; su chaleco apareció cerca del perímetro sin registro de retorno."
-        }
-      ]
+      "sospechosos": []
     },
     {
       "id": "subfase-2",
@@ -107,15 +85,7 @@
           "marco": "none"
         }
       ],
-      "sospechosos": [
-        {
-          "id": "sosp-d",
-          "nombre": "Auxiliar de cafetería del taller (placeholder)",
-          "area": "Lumoni",
-          "rol": "Rotación de mesas y control de abrigo",
-          "resumen": "Reportó ausencias inusuales durante el descanso de quince minutos en la cabaña."
-        }
-      ]
+      "sospechosos": []
     }
   ]
 }

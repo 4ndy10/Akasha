@@ -220,6 +220,8 @@ for (const fallbackUser of [
 const realSubphases = readServerData('subphases.json').subphases;
 const allBoletin = realSubphases.flatMap((sp) => sp.boletin || []);
 const allEvidencias = realSubphases.flatMap((sp) => sp.evidencias || []);
+const allSospechosos = realSubphases.flatMap((sp) => sp.sospechosos || []);
+assert.equal(allSospechosos.length, 0, 'Placeholder suspects must be removed from subphases.json');
 assert.equal(allBoletin.length, 2, 'Expected 2 real boletin entries');
 assert.deepEqual(
   allBoletin.map((b) => b.imagen),
@@ -270,6 +272,12 @@ assert.ok(
   cuadernoSrc.includes('function renderStaffArchiveBoxHtml(user, caseState)') &&
     cuadernoSrc.includes("if (user.rol !== 'staff') return '';"),
   'Archivo disponible box must be exclusive to staff',
+);
+assert.ok(
+  cuadernoSrc.includes(
+    'En esta pestaña encontrarás a aquellas personas que hayan sido nombradas sospechosas de algo. Toma en cuenta las pistas recolectadas e indica a tu gerente inmediato sobre tus sospechas, se registrará en esta plataforma tu mención de manera anónima. :)',
+  ),
+  'Sospechosos tab must show the configured empty-state message',
 );
 
 const cssSrc = fs.readFileSync('src/styles/base.css', 'utf8');
