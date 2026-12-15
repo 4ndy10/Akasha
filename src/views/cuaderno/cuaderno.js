@@ -64,26 +64,19 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
             <div class="binder-pages">
               <section class="page page-left" aria-label="Índice y archivo del cuaderno">
                 <div class="profile-strip">
-                  <div class="profile-oval">
+                  <div class="profile-oval${user.avatar ? ' has-avatar' : ''}">
                     <span class="profile-initials" data-role="user-initials" aria-hidden="true">${escapeHtml(getInitials(displayName || user.faccion))}</span>
                     ${
                       user.avatar
                         ? `<img
                             src="${escapeAttr(user.avatar)}"
                             alt="Retrato de ${escapeAttr(displayName)}"
-                            width="58"
-                            height="58"
+                            width="76"
+                            height="76"
                             class="profile-avatar-img"
                           />`
                         : ''
                     }
-                    <img
-                      src="/assets/retratos/frame-profile-picture.webp"
-                      alt=""
-                      width="76"
-                      height="76"
-                      class="profile-frame-img"
-                    />
                   </div>
                   <div class="profile-meta">
                     <div class="binder-brand">
@@ -251,28 +244,20 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
               <h2>${escapeHtml(active.nombre)}</h2>
               <p class="muted">${escapeHtml(active.rol)}</p>
             </header>
-            <div class="suspect-portrait">
+            <div class="suspect-portrait${active.avatar ? ' has-avatar' : ''}">
               <span class="suspect-monogram" aria-hidden="true">${escapeHtml(active.area.slice(0, 2).toUpperCase())}</span>
               ${
                 active.avatar
                   ? `<img
                       src="${escapeAttr(active.avatar)}"
                       alt="Retrato de ${escapeAttr(active.nombre)}"
-                      width="80"
-                      height="80"
+                      width="104"
+                      height="104"
                       loading="lazy"
                       class="suspect-avatar-img"
                     />`
                   : ''
               }
-              <img
-                src="/assets/retratos/frame-profile-picture.webp"
-                alt=""
-                width="104"
-                height="104"
-                loading="lazy"
-                class="suspect-frame"
-              />
             </div>
             <p>${escapeHtml(active.resumen)}</p>
           </article>
@@ -320,26 +305,19 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
           </header>
 
           <div class="profile-card">
-            <div class="profile-portrait-lg">
+            <div class="profile-portrait-lg${user.avatar ? ' has-avatar' : ''}">
               <span class="profile-initials-lg" data-role="user-initials" aria-hidden="true">${escapeHtml(getInitials(displayName || user.faccion))}</span>
               ${
                 user.avatar
                   ? `<img
                       src="${escapeAttr(user.avatar)}"
                       alt="Retrato de ${escapeAttr(displayName)}"
-                      width="94"
-                      height="94"
+                      width="120"
+                      height="120"
                       class="profile-avatar-img-lg"
                     />`
                   : ''
               }
-              <img
-                src="/assets/retratos/frame-profile-picture.webp"
-                alt=""
-                width="120"
-                height="120"
-                class="profile-frame-img-lg"
-              />
             </div>
 
             <dl class="profile-readonly">
@@ -453,7 +431,10 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
 
 function bindBrokenImageFallback(container, selector) {
   container.querySelectorAll(selector).forEach((img) => {
-    const hideBroken = () => img.remove();
+    const hideBroken = () => {
+      img.parentElement?.classList.remove('has-avatar');
+      img.remove();
+    };
     img.addEventListener('error', hideBroken, { once: true });
     if (img.complete && img.naturalWidth === 0) hideBroken();
   });

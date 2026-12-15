@@ -285,6 +285,37 @@ assert.equal(
   'Active tab must have uniform color without inset stripe',
 );
 
+// 6c. Profile frame removal across src/, public/, and dist/ + transparent avatar icon rules
+const framePattern = /frame[-_]?profile[-_]?picture|profile-frame-img|suspect-frame/i;
+for (const entry of fs.readdirSync('src', { recursive: true, withFileTypes: true })) {
+  if (!entry.isFile()) continue;
+  const full = path.join(entry.parentPath || entry.path, entry.name);
+  const content = fs.readFileSync(full, 'utf8');
+  assert.equal(
+    framePattern.test(content),
+    false,
+    `Profile frame reference must not exist in ${full}`,
+  );
+}
+for (const dir of ['public', 'dist']) {
+  if (!fs.existsSync(dir)) continue;
+  for (const entry of fs.readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    assert.equal(
+      /frame[-_]?profile[-_]?picture/i.test(entry.name),
+      false,
+      `Profile frame asset must not exist in ${dir}/: ${entry.name}`,
+    );
+  }
+}
+for (const sel of ['.profile-oval.has-avatar', '.suspect-portrait.has-avatar', '.profile-portrait-lg.has-avatar']) {
+  assert.ok(cssSrc.includes(sel), `Missing transparent avatar container rule: ${sel}`);
+}
+for (const imgClass of ['.profile-avatar-img', '.suspect-avatar-img', '.profile-avatar-img-lg']) {
+  const blockRe = new RegExp(`\\${imgClass}\\s*\\{[^}]*object-fit:\\s*contain[^}]*\\}`);
+  assert.match(cssSrc, blockRe, `${imgClass} must use object-fit: contain for uncropped transparent icons`);
+}
+
 // 7. Client profile & tab storage checks (akasha:profile:<usuario>)
 const memStore = new Map();
 const prevLocalStorageDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');

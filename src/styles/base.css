@@ -708,31 +708,29 @@ fieldset legend {
   overflow: hidden;
 }
 
-.profile-avatar-img {
-  position: absolute;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  object-fit: cover;
-  z-index: 1;
+.profile-oval.has-avatar {
+  background: transparent;
+  border-radius: 0;
+  overflow: visible;
 }
 
-.profile-frame-img {
-  position: relative;
-  width: 76px;
-  height: 76px;
+.profile-oval.has-avatar .profile-initials {
+  display: none;
+}
+
+.profile-avatar-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: transparent;
   object-fit: contain;
-  z-index: 2;
-  pointer-events: none;
 }
 
 .profile-initials {
-  position: absolute;
   color: var(--paper);
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 1.15rem;
-  z-index: 0;
 }
 
 .profile-meta {
@@ -894,30 +892,28 @@ fieldset legend {
   overflow: hidden;
 }
 
-.suspect-avatar-img {
-  position: absolute;
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  object-fit: cover;
-  z-index: 1;
+.suspect-portrait.has-avatar {
+  background: transparent;
+  border-radius: 0;
+  overflow: visible;
 }
 
-.suspect-frame {
-  position: relative;
-  width: 104px;
-  height: 104px;
+.suspect-portrait.has-avatar .suspect-monogram {
+  display: none;
+}
+
+.suspect-avatar-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: transparent;
   object-fit: contain;
-  z-index: 2;
-  pointer-events: none;
 }
 
 .suspect-monogram {
-  position: absolute;
   color: var(--paper);
   font-family: var(--font-display);
   font-size: 1.4rem;
-  z-index: 0;
 }
 
 /* Profile Tab */
@@ -945,31 +941,29 @@ fieldset legend {
   overflow: hidden;
 }
 
-.profile-avatar-img-lg {
-  position: absolute;
-  width: 94px;
-  height: 94px;
-  border-radius: 50%;
-  object-fit: cover;
-  z-index: 1;
+.profile-portrait-lg.has-avatar {
+  background: transparent;
+  border-radius: 0;
+  overflow: visible;
 }
 
-.profile-frame-img-lg {
-  position: relative;
-  width: 120px;
-  height: 120px;
+.profile-portrait-lg.has-avatar .profile-initials-lg {
+  display: none;
+}
+
+.profile-avatar-img-lg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: transparent;
   object-fit: contain;
-  z-index: 2;
-  pointer-events: none;
 }
 
 .profile-initials-lg {
-  position: absolute;
   color: var(--paper);
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 1.75rem;
-  z-index: 0;
 }
 
 .profile-readonly {
