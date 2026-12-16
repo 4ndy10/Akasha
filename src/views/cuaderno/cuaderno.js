@@ -212,16 +212,23 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
     }
 
     if (tab === 'evidencias') {
-      const items = caseState.evidencias || [];
+      const items = (caseState.evidencias || []).filter((e) => user.rol === 'staff' || !e.hidden);
       const active = items.find((i) => i.id === selectedItemId) || items[0] || null;
       leftIndex.innerHTML = renderIndexList('Evidencias registradas', items, active?.id, 'titulo', 'etiqueta');
       rightPanel.innerHTML = active
         ? `
           <article class="detail-sheet">
             <header class="detail-head">
-              <span class="node-pill is-${active.tipoNodo === 'objeto' ? 'objeto' : 'pista'}">
-                ${active.tipoNodo === 'objeto' ? 'Objeto' : 'Pista'}
-              </span>
+              <div class="detail-pills">
+                <span class="node-pill is-${active.tipoNodo === 'objeto' ? 'objeto' : 'pista'}">
+                  ${active.tipoNodo === 'objeto' ? 'Objeto' : 'Pista'}
+                </span>
+                ${
+                  user.rol === 'staff' && active.hidden
+                    ? '<span class="node-pill is-hidden-staff">Oculta para participantes</span>'
+                    : ''
+                }
+              </div>
               <h2>${escapeHtml(active.titulo)}</h2>
               <p class="muted">${escapeHtml(active.etiqueta || '')}</p>
             </header>
@@ -1078,6 +1085,7 @@ function renderIndexList(heading, items, activeId, titleField, metaField) {
                 >
                   <span class="index-item-title">${escapeHtml(item[titleField] || '')}</span>
                   ${item[metaField] ? `<span class="index-item-meta">${escapeHtml(item[metaField])}</span>` : ''}
+                  ${item.hidden ? '<span class="index-item-hidden-tag">Oculta para participantes</span>' : ''}
                 </button>
               </li>
             `,

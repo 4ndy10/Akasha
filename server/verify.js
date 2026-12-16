@@ -447,6 +447,14 @@ assert.deepEqual(
     '/assets/evidencias/lostwing_.png',
   ],
 );
+const paseSalidaEntry = allEvidencias.find((e) => e.id === 'ev-pase-salida');
+assert.ok(
+  paseSalidaEntry &&
+    paseSalidaEntry.imagen === '/assets/evidencias/pase_salida.png' &&
+    paseSalidaEntry.titulo === 'Pase autorizado de salida exterior' &&
+    paseSalidaEntry.hidden === true,
+  'ev-pase-salida must remain complete in subphases.json with hidden: true',
+);
 for (const entry of [...allBoletin, ...allEvidencias]) {
   assert.equal(
     /placeholder|polaroid/i.test(JSON.stringify(entry)),
@@ -503,6 +511,7 @@ for (const staffCopy of [
   'Bandeja de tickets',
   'Enviar ticket de sospechoso',
   'Tus tickets enviados',
+  'Oculta para participantes',
 ]) {
   assert.ok(cuadernoSrc.includes(staffCopy), `Missing expected UI copy in cuaderno.js: ${staffCopy}`);
 }
@@ -787,6 +796,11 @@ try {
   assert.equal(stStaff.json.unlockedSubphases.length, 3, 'Staff must see all subphases including future releaseAt');
   assert.equal(stStaff.json.staffAheadSubphases.length, 1);
   assert.equal(stStaff.json.staffAheadSubphases[0].id, 'subfase-3');
+  const staffPaseSalida = stStaff.json.evidencias.find((e) => e.id === 'ev-pase-salida');
+  assert.ok(
+    staffPaseSalida && staffPaseSalida.hidden === true,
+    'Staff must still receive hidden evidences with hidden: true for preview',
+  );
 
   const inspectRes = await callHandler(staffInspectHandler);
   assert.equal(inspectRes.status, 200);
@@ -871,6 +885,16 @@ try {
     stPart.json.evidencias.some((e) => e.subfaseId === 'subfase-3'),
     false,
     'Future subphase evidences must never leak to participants',
+  );
+  assert.equal(
+    stPart.json.evidencias.some((e) => e.id === 'ev-pase-salida' || e.hidden === true),
+    false,
+    'Hidden evidences must be excluded for participante accounts',
+  );
+  assert.equal(
+    stPart.text.includes('pase_salida.png'),
+    false,
+    'Hidden evidence filename must not appear in participant API JSON payload',
   );
 
   // Participant cannot access staff endpoints even with spoofed headers/query

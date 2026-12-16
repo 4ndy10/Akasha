@@ -1430,7 +1430,28 @@ fieldset legend {
   color: var(--ink-muted);
 }
 
+.index-item-hidden-tag {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: 0.15rem;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.08rem 0.45rem;
+  border-radius: 99px;
+  background: #f3e6cc;
+  color: #6e4506;
+  border: 1px solid rgba(140, 90, 11, 0.3);
+}
+
 /* Detail views */
+.detail-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+}
 .detail-head {
   margin-bottom: 1rem;
   padding-bottom: 0.65rem;
@@ -1700,6 +1721,7 @@ fieldset legend {
 .node-pill.is-pista { background: #dceee9; color: #0a493f; }
 .node-pill.is-objeto { background: #f6e7d4; color: #5b3410; }
 .node-pill.is-sospechoso { background: #e8e2f5; color: #36255c; }
+.node-pill.is-hidden-staff { background: #f3e6cc; color: #6e4506; border-color: rgba(140, 90, 11, 0.35); }
 
 /* Mobile Vertical Notepad (< 900px) */
 @media (max-width: 900px) {

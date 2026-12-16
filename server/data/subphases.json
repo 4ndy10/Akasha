@@ -71,7 +71,8 @@
           "imagen": "/assets/evidencias/pase_salida.png",
           "imagenWidth": 2184,
           "imagenHeight": 3089,
-          "marco": "none"
+          "marco": "none",
+          "hidden": true
         },
         {
           "id": "ev-perimetro-exterior",

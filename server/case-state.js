@@ -20,7 +20,10 @@ export function buildCaseState(session, nowMs = Date.now()) {
     if (staff || !isFutureByCalendar) {
       unlockedSubphases.push({ id: sp.id, titulo: sp.titulo });
       boletin.push(...(sp.boletin || []).map((b) => ({ ...b, subfaseId: sp.id })));
-      evidencias.push(...(sp.evidencias || []).map((e) => ({ ...e, subfaseId: sp.id })));
+      const visibleEvidencias = staff
+        ? sp.evidencias || []
+        : (sp.evidencias || []).filter((e) => !e.hidden);
+      evidencias.push(...visibleEvidencias.map((e) => ({ ...e, subfaseId: sp.id })));
       sospechosos.push(...(sp.sospechosos || []).map((s) => ({ ...s, subfaseId: sp.id })));
     } else if (!nextScheduled) {
       nextScheduled = {
