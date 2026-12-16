@@ -138,15 +138,16 @@ assert.equal(isSystemOpenForRole('staff', beforeOpenMs), true);
 assert.equal(isSystemOpenForRole('participante', atOpenMs), true);
 assert.equal(isSystemOpenForRole('staff', atOpenMs), true);
 
-// 4. Real accounts.json structure check (64 definitive accounts: 11 staff + 53 participante, no passwords/duplicates/accents/spaces)
+// 4. Real accounts.json structure check (61 definitive accounts: 11 staff + 50 participante, no passwords/duplicates/accents/spaces)
 const realAccounts = readServerData('accounts.json').accounts;
-assert.equal(realAccounts.length, 64, 'accounts.json must hold the 64 definitive accounts');
+assert.equal(realAccounts.length, 61, 'accounts.json must hold the 61 definitive accounts');
 
 const seenUsers = new Set();
 const validRoles = new Set(['staff', 'participante']);
 const validFactions = new Set(['Fireflies', 'Lumoni', 'Lostwings']);
 let staffCount = 0;
 let participantCount = 0;
+const factionCounts = { Lumoni: 0, Fireflies: 0, Lostwings: 0 };
 
 for (const acc of realAccounts) {
   assert.equal(typeof acc.usuario, 'string');
@@ -166,23 +167,50 @@ for (const acc of realAccounts) {
   assert.equal('hash' in acc, false, `accounts.json must not contain password hashes (${acc.usuario})`);
   assert.equal('password' in acc, false, `accounts.json must not contain passwords (${acc.usuario})`);
 
+  factionCounts[acc.faccion] += 1;
   if (acc.rol === 'staff') staffCount += 1;
   else participantCount += 1;
 }
 
 assert.equal(staffCount, 11, 'Expected 11 staff accounts');
-assert.equal(participantCount, 53, 'Expected 53 participante accounts');
-assert.equal(seenUsers.has('staffelaris2032'), false, 'Provisional StaffElaris2032 must be removed');
-assert.equal(seenUsers.has('pruebapiloto2032'), false, 'Provisional PruebaPiloto2032 must be removed');
+assert.equal(participantCount, 50, 'Expected 50 participante accounts');
+assert.deepEqual(factionCounts, { Lumoni: 36, Fireflies: 19, Lostwings: 6 });
+for (const retiredUser of [
+  'staffelaris2032',
+  'pruebapiloto2032',
+  'firefliesflins2032',
+  'lostwingsanaxagoras2032',
+  'lostwingscarosp2032',
+  'lumonibailu2032',
+  'lostwingssunbringer2032',
+]) {
+  assert.equal(seenUsers.has(retiredUser), false, `Retired account must be removed: ${retiredUser}`);
+}
 
 const realStaffAcc = realAccounts.find((a) => a.usuario === 'LumoniWriothesleyStaffElaris2032');
 const realPartAcc = realAccounts.find((a) => a.usuario === 'LumoniAglaea2032');
 const firefliesAcc = realAccounts.find((a) => a.usuario === 'FirefliesAlbedo2032');
 const lostwingsAcc = realAccounts.find((a) => a.usuario === 'LostwingsAlyosha2032');
+const xipeAcc = realAccounts.find((a) => a.usuario === 'LumoniXipe2032');
+const sigewinneAcc = realAccounts.find((a) => a.usuario === 'LumoniSigewinne2032');
 assert.ok(realStaffAcc && realStaffAcc.rol === 'staff' && realStaffAcc.faccion === 'Lumoni');
 assert.ok(realPartAcc && realPartAcc.rol === 'participante' && realPartAcc.faccion === 'Lumoni');
 assert.ok(firefliesAcc && firefliesAcc.rol === 'participante' && firefliesAcc.faccion === 'Fireflies');
 assert.ok(lostwingsAcc && lostwingsAcc.rol === 'participante' && lostwingsAcc.faccion === 'Lostwings');
+assert.ok(
+  xipeAcc &&
+    xipeAcc.nombreVisible === 'Xipe' &&
+    xipeAcc.rol === 'participante' &&
+    xipeAcc.faccion === 'Lumoni' &&
+    xipeAcc.avatar === '/assets/retratos/Xipe_PFP.webp',
+);
+assert.ok(
+  sigewinneAcc &&
+    sigewinneAcc.nombreVisible === 'Sigewinne' &&
+    sigewinneAcc.rol === 'participante' &&
+    sigewinneAcc.faccion === 'Lumoni' &&
+    sigewinneAcc.avatar === '/assets/retratos/Sigewinne_PFP.webp',
+);
 
 // 4b. Password store crypto, .gitignore rule, endpoints existence, and GAS REST contract
 assert.equal(SESSION_MAX_AGE_SECONDS, 1209600, 'Session TTL must be 14 days (1209600 s)');
@@ -385,7 +413,9 @@ assert.equal(
 
 const portraitDirEntries = new Set(fs.readdirSync('public/assets/retratos'));
 const pfpFiles = [...portraitDirEntries].filter((f) => f.endsWith('_PFP.webp'));
-assert.equal(pfpFiles.length, 61, 'Expected 61 profile .webp files in public/assets/retratos/');
+assert.equal(pfpFiles.length, 62, 'Expected 62 profile .webp files in public/assets/retratos/');
+assert.equal(portraitDirEntries.has('Flins_PFP.webp'), false, 'Orphan Flins_PFP.webp must not exist');
+assert.equal(portraitDirEntries.has('Bailu_PFP.webp'), false, 'Orphan Bailu_PFP.webp must not exist');
 
 let assignedAvatars = 0;
 for (const acc of realAccounts) {
@@ -396,17 +426,7 @@ for (const acc of realAccounts) {
     assignedAvatars += 1;
   }
 }
-assert.equal(assignedAvatars, 59, 'Expected 59 accounts linked to profile .webp files');
-for (const fallbackUser of [
-  'LostwingsAnaxagoras2032',
-  'LostwingsCaroSP2032',
-  'LostwingsSunbringer2032',
-  'LumoniBailu2032',
-  'FirefliesFlins2032',
-]) {
-  const acc = realAccounts.find((a) => a.usuario === fallbackUser);
-  assert.equal(acc?.avatar, null, `${fallbackUser} must keep null fallback avatar`);
-}
+assert.equal(assignedAvatars, 61, 'Expected all 61 accounts linked to profile .webp files');
 
 const realSubphases = readServerData('subphases.json').subphases;
 const allBoletin = realSubphases.flatMap((sp) => sp.boletin || []);
@@ -567,7 +587,7 @@ try {
   else delete globalThis.localStorage;
 }
 
-// 8. End-to-end serverless flow using the real 64-account roster & staged subphases in os.tmpdir()
+// 8. End-to-end serverless flow using the real 61-account roster & staged subphases in os.tmpdir()
 const tmpDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'akasha-verify-'));
 try {
   const futureSubphaseIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
@@ -774,10 +794,10 @@ try {
   assert.equal(inspectRes.json.subphases.length, 3);
   assert.equal(inspectRes.json.subphases[2].isFutureByCalendar, true);
 
-  // Staff password status endpoint lists all 64 accounts accurately
+  // Staff password status endpoint lists all 61 accounts accurately
   const staffStatusRes = await callHandler(accountsStatusHandler);
   assert.equal(staffStatusRes.status, 200);
-  assert.equal(staffStatusRes.json.total, 64);
+  assert.equal(staffStatusRes.json.total, 61);
   assert.equal(staffStatusRes.json.claimedCount, 1);
   assert.equal(
     staffStatusRes.json.accounts.find((a) => a.usuario === 'LumoniWriothesleyStaffElaris2032')?.hasPassword,
@@ -882,7 +902,7 @@ try {
   const myTicketsInitial = await callHandler(ticketsHandler);
   assert.equal(myTicketsInitial.status, 200);
   assert.equal(myTicketsInitial.json.tickets.length, 0);
-  assert.equal(myTicketsInitial.json.candidates.length, 63, 'Candidates must list all 63 other accounts');
+  assert.equal(myTicketsInitial.json.candidates.length, 60, 'Candidates must list all 60 other accounts');
   assert.equal(
     myTicketsInitial.json.candidates.some((c) => c.nombreVisible === 'Aglaea'),
     false,
@@ -1028,7 +1048,7 @@ try {
   assert.equal((await callHandler(sessionHandler)).status, 401);
 
   console.log(
-    'ALL CHECKS PASSED: decoders, scrypt password store (local + GAS contract), 2-step login & staff reset endpoints, investigation tickets (local + GAS contract + staff inbox), 14-day sessions, 64-account roster (11 staff / 53 participante), scheduled opening gate (2026-12-16T10:00:00Z), automatic releaseAt, staff preview, faction themes, profile storage, EXIF, and cleanup.',
+    'ALL CHECKS PASSED: decoders, scrypt password store (local + GAS contract), 2-step login & staff reset endpoints, investigation tickets (local + GAS contract + staff inbox), 14-day sessions, 61-account roster (11 staff / 50 participante), scheduled opening gate (2026-12-16T10:00:00Z), automatic releaseAt, staff preview, faction themes, profile storage, EXIF, and cleanup.',
   );
 } finally {
   delete process.env.AKASHA_DATA_DIR;
