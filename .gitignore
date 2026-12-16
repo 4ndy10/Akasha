@@ -7,3 +7,4 @@ PENDING.md
 graphify-out/
 assets-originales/
 server/data/passwords.local.json
+server/data/tickets.local.json

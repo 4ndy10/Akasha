@@ -63,6 +63,18 @@ async function openNotebook(user) {
           body: JSON.stringify({ usuario }),
         });
       },
+      async getMyTickets() {
+        return apiJson('/api/tickets', { method: 'GET' });
+      },
+      async submitTicket({ sospechoso, motivo }) {
+        return apiJson('/api/tickets', {
+          method: 'POST',
+          body: JSON.stringify({ sospechoso, motivo }),
+        });
+      },
+      async getStaffTickets() {
+        return apiJson('/api/staff/tickets', { method: 'GET' });
+      },
     },
   });
 

@@ -43,9 +43,17 @@ export function createDevServer() {
       }
 
       if (pathname.startsWith('/api/')) {
-        const rel = pathname.replace(/^\/api\//, '');
-        const handlerFile = resolveSafe(path.join(root, 'api'), `/${rel}.js`);
-        if (!handlerFile || !fs.existsSync(handlerFile)) {
+        const rel = pathname.replace(/^\/api\//, '').replace(/\/+$/, '');
+        const apiDir = path.join(root, 'api');
+        const directFile = rel ? resolveSafe(apiDir, `/${rel}.js`) : null;
+        const indexFile = rel ? resolveSafe(apiDir, `/${rel}/index.js`) : null;
+        const handlerFile =
+          directFile && fs.existsSync(directFile) && fs.statSync(directFile).isFile()
+            ? directFile
+            : indexFile && fs.existsSync(indexFile) && fs.statSync(indexFile).isFile()
+              ? indexFile
+              : null;
+        if (!handlerFile) {
           res.statusCode = 404;
           res.setHeader('Content-Type', 'application/json; charset=utf-8');
           res.end(JSON.stringify({ error: 'Ruta de API no encontrada.' }));

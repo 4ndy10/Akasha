@@ -12,6 +12,8 @@ import stateHandler from '../api/case/state.js';
 import loginAliasHandler from '../api/login.js';
 import accountsStatusHandler from '../api/staff/accounts-status.js';
 import resetPasswordHandler from '../api/staff/reset-password.js';
+import staffTicketsHandler from '../api/staff/tickets.js';
+import ticketsHandler from '../api/tickets/index.js';
 import {
   caesarAllShifts,
   decodeBase64,
@@ -53,6 +55,7 @@ import {
   resetPassword,
   verifyPassword,
 } from './lib/passwordStore.js';
+import { getMyTickets, listTickets, submitTicket } from './lib/ticketStore.js';
 
 // 1. Decoder checks (all 5 tools, including actual 0.png EXIF binary & Morse payloads)
 assert.equal(decodeBase64(encodeBase64('Taller Akasha 2032').output).output, 'Taller Akasha 2032');
@@ -190,7 +193,10 @@ for (const endpointFile of [
   'api/login.js',
   'api/staff/accounts-status.js',
   'api/staff/reset-password.js',
+  'api/staff/tickets.js',
+  'api/tickets/index.js',
   'server/lib/passwordStore.js',
+  'server/lib/ticketStore.js',
 ]) {
   assert.ok(fs.existsSync(endpointFile), `Missing required server/API file: ${endpointFile}`);
 }
@@ -199,6 +205,12 @@ assert.ok(
   gitignoreSrc.split(/\r?\n/).some((line) => line.trim() === 'server/data/passwords.local.json'),
   'server/data/passwords.local.json must be listed in .gitignore',
 );
+assert.ok(
+  gitignoreSrc.split(/\r?\n/).some((line) => line.trim() === 'server/data/tickets.local.json'),
+  'server/data/tickets.local.json must be listed in .gitignore',
+);
+const devSrc = fs.readFileSync('server/dev.js', 'utf8');
+assert.ok(devSrc.includes('/index.js'), 'server/dev.js must route directory index handlers like /api/tickets');
 
 const hashA = await hashPassword('ClavePrueba2032!');
 const hashB = await hashPassword('ClavePrueba2032!');
@@ -237,6 +249,67 @@ try {
         text: async () => JSON.stringify({ claimed: ['LumoniAglaea2032'] }),
       };
     }
+    if (body.action === 'submit_ticket') {
+      return {
+        ok: true,
+        text: async () =>
+          JSON.stringify({
+            ok: true,
+            ticket: {
+              id: 'TK-ABC123',
+              fecha: '2026-12-15T23:00:00.000Z',
+              usuario: body.usuario,
+              faccion: body.faccion,
+              sospechoso: body.sospechoso,
+              motivo: body.motivo,
+            },
+          }),
+      };
+    }
+    if (body.action === 'my_tickets') {
+      return {
+        ok: true,
+        text: async () =>
+          JSON.stringify({
+            tickets: [
+              {
+                id: 'TK-ABC123',
+                fecha: '2026-12-15T23:00:00.000Z',
+                usuario: body.usuario,
+                faccion: 'Lumoni',
+                sospechoso: 'LumoniBladeStaffElaris2032',
+                motivo: 'Indicio de prueba en GAS',
+              },
+            ],
+          }),
+      };
+    }
+    if (body.action === 'list_tickets') {
+      return {
+        ok: true,
+        text: async () =>
+          JSON.stringify({
+            tickets: [
+              {
+                id: 'TK-OLD001',
+                fecha: '2026-12-15T20:00:00.000Z',
+                usuario: 'LumoniAglaea2032',
+                faccion: 'Lumoni',
+                sospechoso: 'FirefliesAlbedo2032',
+                motivo: 'Reporte más antiguo',
+              },
+              {
+                id: 'TK-NEW002',
+                fecha: '2026-12-15T23:10:00.000Z',
+                usuario: 'FirefliesAlbedo2032',
+                faccion: 'Fireflies',
+                sospechoso: 'LumoniBladeStaffElaris2032',
+                motivo: 'Reporte más reciente',
+              },
+            ],
+          }),
+      };
+    }
     return { ok: true, text: async () => JSON.stringify({ ok: true }) };
   };
 
@@ -250,7 +323,29 @@ try {
   await resetPassword('LumoniAglaea2032');
   const gasClaimed = await listClaimed();
   assert.deepEqual(gasClaimed, ['LumoniAglaea2032']);
-  assert.equal(gasCalls.length, 4);
+
+  const gasSubmitted = await submitTicket({
+    usuario: 'LumoniAglaea2032',
+    faccion: 'Lumoni',
+    sospechoso: 'LumoniBladeStaffElaris2032',
+    motivo: 'Indicio de prueba en GAS',
+    singlePerUser: false,
+  });
+  assert.equal(gasSubmitted.id, 'TK-ABC123');
+  const gasMy = await getMyTickets('LumoniAglaea2032');
+  assert.equal(gasMy.length, 1);
+  const gasAll = await listTickets();
+  assert.deepEqual(
+    gasAll.map((t) => t.id),
+    ['TK-NEW002', 'TK-OLD001'],
+    'listTickets must sort newest first',
+  );
+
+  assert.equal(gasCalls.length, 7);
+  assert.equal(gasCalls[4].body.action, 'submit_ticket');
+  assert.equal(gasCalls[4].body.singlePerUser, false);
+  assert.equal(gasCalls[5].body.action, 'my_tickets');
+  assert.equal(gasCalls[6].body.action, 'list_tickets');
   for (const c of gasCalls) {
     assert.equal(c.method, 'POST');
     assert.equal(c.redirect, 'follow');
@@ -380,8 +475,16 @@ assert.ok(
     cuadernoSrc.includes("if (user.rol !== 'staff') return '';"),
   'Archivo disponible box must be exclusive to staff',
 );
-for (const staffCopy of ['Control de contraseñas', 'Activa', 'Sin registrar', 'Restablecer']) {
-  assert.ok(cuadernoSrc.includes(staffCopy), `Missing staff password control copy in cuaderno.js: ${staffCopy}`);
+for (const staffCopy of [
+  'Control de contraseñas',
+  'Activa',
+  'Sin registrar',
+  'Restablecer',
+  'Bandeja de tickets',
+  'Enviar ticket de sospechoso',
+  'Tus tickets enviados',
+]) {
+  assert.ok(cuadernoSrc.includes(staffCopy), `Missing expected UI copy in cuaderno.js: ${staffCopy}`);
 }
 assert.ok(
   cuadernoSrc.includes(
@@ -538,6 +641,12 @@ try {
   assert.equal((await callHandler(stateHandler)).status, 401);
   assert.equal((await callHandler(staffInspectHandler)).status, 401);
   assert.equal((await callHandler(accountsStatusHandler)).status, 401);
+  assert.equal((await callHandler(staffTicketsHandler)).status, 401);
+  assert.equal((await callHandler(ticketsHandler)).status, 401);
+  assert.equal(
+    (await callHandler(ticketsHandler, { method: 'POST', body: { sospechoso: 'Blade', motivo: 'Motivo de prueba' } })).status,
+    401,
+  );
   assert.equal(
     (await callHandler(resetPasswordHandler, { method: 'POST', body: { usuario: 'LumoniAglaea2032' } })).status,
     401,
@@ -591,6 +700,7 @@ try {
   const blockedPartState = await callHandler(stateHandler);
   assert.equal(blockedPartState.status, 403);
   assert.equal(blockedPartState.json.openAt, SYSTEM_OPEN_AT);
+  assert.equal((await callHandler(ticketsHandler)).status, 403);
   jar.clear();
 
   // Real staff (LumoniWriothesleyStaffElaris2032) before opening -> check, validate, register, then login
@@ -763,8 +873,102 @@ try {
     ).status,
     403,
   );
+  assert.equal(
+    (await callHandler(staffTicketsHandler, { headers: { 'x-role': 'staff' } })).status,
+    403,
+  );
 
-  // Staff resets LumoniAglaea2032's password so she can register a new one
+  // Participant tickets flow: candidates exclude self, include Blade inside Lumoni, no usernames leaked
+  const myTicketsInitial = await callHandler(ticketsHandler);
+  assert.equal(myTicketsInitial.status, 200);
+  assert.equal(myTicketsInitial.json.tickets.length, 0);
+  assert.equal(myTicketsInitial.json.candidates.length, 63, 'Candidates must list all 63 other accounts');
+  assert.equal(
+    myTicketsInitial.json.candidates.some((c) => c.nombreVisible === 'Aglaea'),
+    false,
+    'Candidates must exclude the logged-in user',
+  );
+  const bladeCandidate = myTicketsInitial.json.candidates.find((c) => c.nombreVisible === 'Blade');
+  assert.ok(bladeCandidate && bladeCandidate.faccion === 'Lumoni', 'Blade must appear inside Lumoni');
+  assert.equal(
+    /StaffElaris2032|2032/.test(JSON.stringify(myTicketsInitial.json.candidates)),
+    false,
+    'Candidates payload must not expose full login usernames',
+  );
+
+  // Ticket validation: self-report, unknown suspect, motivo < 10 or > 600 chars
+  assert.equal(
+    (
+      await callHandler(ticketsHandler, {
+        method: 'POST',
+        body: { sospechoso: 'LumoniAglaea2032', motivo: 'No debería poder reportarme a mí misma.' },
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await callHandler(ticketsHandler, {
+        method: 'POST',
+        body: { sospechoso: 'PersonajeInexistente', motivo: 'Motivo válido de más de diez caracteres.' },
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await callHandler(ticketsHandler, {
+        method: 'POST',
+        body: { sospechoso: 'Blade', motivo: 'Corto' },
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await callHandler(ticketsHandler, {
+        method: 'POST',
+        body: { sospechoso: 'Blade', motivo: 'x'.repeat(601) },
+      })
+    ).status,
+    400,
+  );
+
+  // Submit two tickets from the same participant (singlePerUser: false)
+  const firstTicket = await callHandler(ticketsHandler, {
+    method: 'POST',
+    body: {
+      sospechoso: 'LumoniBladeStaffElaris2032',
+      motivo: 'Se encontraron notas cifradas cerca de la zona de ensamblaje.',
+    },
+  });
+  assert.equal(firstTicket.status, 201);
+  assert.match(firstTicket.json.ticket.id, /^TK-[A-Z0-9]{6}$/);
+  assert.equal(firstTicket.json.ticket.sospechosoNombre, 'Blade');
+  assert.equal(firstTicket.json.ticket.sospechosoAvatar, '/assets/retratos/Blade_PFP.webp');
+  assert.equal('sospechoso' in firstTicket.json.ticket, false, 'Participant ticket must not expose suspect login username');
+
+  await new Promise((r) => setTimeout(r, 15));
+  const secondTicket = await callHandler(ticketsHandler, {
+    method: 'POST',
+    body: {
+      sospechoso: 'Albedo',
+      motivo: 'Coincidencia de horarios entre el boletín y el pase de salida.',
+    },
+  });
+  assert.equal(secondTicket.status, 201);
+  assert.match(secondTicket.json.ticket.id, /^TK-[A-Z0-9]{6}$/);
+  assert.equal(secondTicket.json.ticket.sospechosoNombre, 'Albedo');
+
+  const myTicketsAfter = await callHandler(ticketsHandler);
+  assert.equal(myTicketsAfter.status, 200);
+  assert.deepEqual(
+    myTicketsAfter.json.tickets.map((t) => t.id),
+    [secondTicket.json.ticket.id, firstTicket.json.ticket.id],
+    'My tickets must be ordered newest first',
+  );
+
+  // Staff resets LumoniAglaea2032's password and inspects all tickets in newest-first order
   assert.equal(
     (
       await callHandler(loginHandler, {
@@ -774,6 +978,17 @@ try {
     ).status,
     200,
   );
+  const staffTicketsRes = await callHandler(staffTicketsHandler);
+  assert.equal(staffTicketsRes.status, 200);
+  assert.equal(staffTicketsRes.json.total, 2);
+  assert.deepEqual(
+    staffTicketsRes.json.tickets.map((t) => t.id),
+    [secondTicket.json.ticket.id, firstTicket.json.ticket.id],
+    'Staff inbox must list tickets newest first',
+  );
+  assert.equal(staffTicketsRes.json.tickets[1].usuario, 'LumoniAglaea2032');
+  assert.equal(staffTicketsRes.json.tickets[1].sospechosoNombre, 'Blade');
+  assert.equal(staffTicketsRes.json.tickets[1].sospechosoAvatar, '/assets/retratos/Blade_PFP.webp');
   const resetRes = await callHandler(resetPasswordHandler, {
     method: 'POST',
     body: { usuario: 'LumoniAglaea2032' },
@@ -813,7 +1028,7 @@ try {
   assert.equal((await callHandler(sessionHandler)).status, 401);
 
   console.log(
-    'ALL CHECKS PASSED: decoders, scrypt password store (local + GAS contract), 2-step login & staff reset endpoints, 14-day sessions, 64-account roster (11 staff / 53 participante), scheduled opening gate (2026-12-16T10:00:00Z), automatic releaseAt, staff preview, faction themes, profile storage, EXIF, and cleanup.',
+    'ALL CHECKS PASSED: decoders, scrypt password store (local + GAS contract), 2-step login & staff reset endpoints, investigation tickets (local + GAS contract + staff inbox), 14-day sessions, 64-account roster (11 staff / 53 participante), scheduled opening gate (2026-12-16T10:00:00Z), automatic releaseAt, staff preview, faction themes, profile storage, EXIF, and cleanup.',
   );
 } finally {
   delete process.env.AKASHA_DATA_DIR;

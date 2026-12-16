@@ -15,6 +15,8 @@ const TABS = [
   { id: 'perfil', label: 'Perfil' },
 ];
 
+const FACTION_ORDER = ['Fireflies', 'Lumoni', 'Lostwings'];
+
 const FACTION_NOTES = {
   Fireflies: 'Área de manufactura y piezas base del taller.',
   Lumoni: 'Área de ensamblaje y revisión de lotes.',
@@ -32,6 +34,21 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
   let staffAccounts = null;
   let staffAccountsLoading = false;
   let staffPasswordsFeedback = { text: '', isError: false };
+  let staffTicketsOpen = false;
+  let staffTicketsFaction = '';
+  let staffTicketsQuery = '';
+  let staffTickets = null;
+  let staffTicketsLoading = false;
+  let staffTicketsFeedback = { text: '', isError: false };
+  let reloadStaffTicketsUi = null;
+  let ticketCandidates = null;
+  let myTickets = null;
+  let ticketsLoading = false;
+  let ticketsLoadError = '';
+  let selectedSuspectId = '';
+  let ticketMotivoDraft = '';
+  let ticketSubmitFeedback = { text: '', isError: false };
+  let openFactionPickers = new Set();
 
   function persistLocal() {
     saveLocalProgress(user.usuario, localState);
@@ -240,35 +257,97 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
     if (tab === 'sospechosos') {
       const items = caseState.sospechosos || [];
       const active = items.find((i) => i.id === selectedItemId) || items[0] || null;
-      leftIndex.innerHTML = renderIndexList('Fichas de sospechosos', items, active?.id, 'nombre', 'area');
-      rightPanel.innerHTML = active
-        ? `
-          <article class="detail-sheet">
-            <header class="detail-head">
-              <span class="node-pill is-sospechoso">${escapeHtml(active.area)}</span>
-              <h2>${escapeHtml(active.nombre)}</h2>
-              <p class="muted">${escapeHtml(active.rol)}</p>
-            </header>
-            <div class="suspect-portrait${active.avatar ? ' has-avatar' : ''}">
-              <span class="suspect-monogram" aria-hidden="true">${escapeHtml(active.area.slice(0, 2).toUpperCase())}</span>
-              ${
-                active.avatar
-                  ? `<img
-                      src="${escapeAttr(active.avatar)}"
-                      alt="Retrato de ${escapeAttr(active.nombre)}"
-                      width="104"
-                      height="104"
-                      loading="lazy"
-                      class="suspect-avatar-img"
-                    />`
-                  : ''
-              }
+      leftIndex.innerHTML = items.length
+        ? renderIndexList('Fichas de sospechosos', items, active?.id, 'nombre', 'area')
+        : `
+          <div class="profile-side-note">
+            <h3>Reportes de investigación</h3>
+            <p class="muted small">
+              Selecciona el retrato de la persona que consideres sospechosa dentro de su facción y registra los indicios encontrados.
+            </p>
+            <p class="muted small">
+              Puedes enviar nuevos tickets conforme avances en la investigación.
+            </p>
+          </div>
+        `;
+      rightPanel.innerHTML = `
+        ${
+          active
+            ? `
+              <article class="detail-sheet">
+                <header class="detail-head">
+                  <span class="node-pill is-sospechoso">${escapeHtml(active.area)}</span>
+                  <h2>${escapeHtml(active.nombre)}</h2>
+                  <p class="muted">${escapeHtml(active.rol)}</p>
+                </header>
+                <div class="suspect-portrait${active.avatar ? ' has-avatar' : ''}">
+                  <span class="suspect-monogram" aria-hidden="true">${escapeHtml(active.area.slice(0, 2).toUpperCase())}</span>
+                  ${
+                    active.avatar
+                      ? `<img
+                          src="${escapeAttr(active.avatar)}"
+                          alt="Retrato de ${escapeAttr(active.nombre)}"
+                          width="104"
+                          height="104"
+                          loading="lazy"
+                          class="suspect-avatar-img"
+                        />`
+                      : ''
+                  }
+                </div>
+                <p>${escapeHtml(active.resumen)}</p>
+              </article>
+            `
+            : '<p class="muted">En esta pestaña encontrarás a aquellas personas que hayan sido nombradas sospechosas de algo. Toma en cuenta las pistas recolectadas e indica a tu gerente inmediato sobre tus sospechas, se registrará en esta plataforma tu mención de manera anónima. :)</p>'
+        }
+
+        <section class="ticket-composer" aria-labelledby="ticket-composer-title">
+          <header class="detail-head ticket-head">
+            <h2 id="ticket-composer-title">Enviar ticket de sospechoso</h2>
+            <p class="muted small">Elige un retrato dentro de su facción y describe los indicios o pruebas encontradas.</p>
+          </header>
+
+          <form class="ticket-form" data-role="ticket-form" novalidate>
+            <div class="faction-pickers" data-role="faction-pickers"></div>
+
+            <div class="ticket-selected-bar" data-role="ticket-selected-bar" aria-live="polite"></div>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="ticket-motivo">Indicios o pruebas encontradas</label>
+                <span class="mono small muted" data-role="ticket-char-count">0 / 600</span>
+              </div>
+              <textarea
+                id="ticket-motivo"
+                name="motivo"
+                rows="4"
+                minlength="10"
+                maxlength="600"
+                placeholder="Describe las pistas, inconsistencias o pruebas que respaldan tu sospecha…"
+                required
+              >${escapeHtml(ticketMotivoDraft)}</textarea>
             </div>
-            <p>${escapeHtml(active.resumen)}</p>
-          </article>
-        `
-        : '<p class="muted">En esta pestaña encontrarás a aquellas personas que hayan sido nombradas sospechosas de algo. Toma en cuenta las pistas recolectadas e indica a tu gerente inmediato sobre tus sospechas, se registrará en esta plataforma tu mención de manera anónima. :)</p>';
+
+            <div class="ticket-form-actions">
+              <button type="submit" class="btn-primary" data-role="ticket-submit">
+                Enviar ticket
+              </button>
+            </div>
+
+            <p class="inline-note" data-role="ticket-feedback" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="my-tickets-section" aria-labelledby="my-tickets-title">
+          <header class="my-tickets-head">
+            <h3 id="my-tickets-title">Tus tickets enviados</h3>
+            <span class="mono small muted" data-role="my-tickets-count"></span>
+          </header>
+          <ul class="my-tickets-list" data-role="my-tickets-list"></ul>
+        </section>
+      `;
       bindBrokenImageFallback(rightPanel, '.suspect-avatar-img');
+      bindSuspectTickets(rightPanel);
       return;
     }
 
@@ -368,6 +447,251 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
     }
   }
 
+  function bindSuspectTickets(panel) {
+    const pickersEl = panel.querySelector('[data-role="faction-pickers"]');
+    const selectedBarEl = panel.querySelector('[data-role="ticket-selected-bar"]');
+    const form = panel.querySelector('[data-role="ticket-form"]');
+    const motivoInput = panel.querySelector('#ticket-motivo');
+    const charCountEl = panel.querySelector('[data-role="ticket-char-count"]');
+    const submitBtn = panel.querySelector('[data-role="ticket-submit"]');
+    const feedbackEl = panel.querySelector('[data-role="ticket-feedback"]');
+    const myCountEl = panel.querySelector('[data-role="my-tickets-count"]');
+    const myListEl = panel.querySelector('[data-role="my-tickets-list"]');
+    if (!pickersEl || !form || !motivoInput || !myListEl) return;
+
+    function updateCharCount() {
+      const len = motivoInput.value.trim().length;
+      charCountEl.textContent = `${len} / 600`;
+    }
+
+    function setSubmitFeedback(text, isError = false) {
+      ticketSubmitFeedback = { text, isError };
+      feedbackEl.textContent = text;
+      feedbackEl.className = isError ? 'inline-note is-error' : 'inline-note';
+    }
+
+    function renderSelectedBar() {
+      const selected = ticketCandidates?.find((c) => c.id === selectedSuspectId) || null;
+      if (!selected) {
+        selectedBarEl.innerHTML =
+          '<span class="muted small">Ningún sospechoso seleccionado todavía.</span>';
+        return;
+      }
+      selectedBarEl.innerHTML = `
+        <div class="ticket-selected-chip">
+          ${renderAvatarTokenHtml(selected.avatar, selected.nombreVisible, 'ticket-mini-avatar')}
+          <div class="ticket-selected-meta">
+            <span class="muted small">Sospechoso seleccionado</span>
+            <strong translate="no">${escapeHtml(selected.nombreVisible)}</strong>
+          </div>
+          <span class="faction-pill is-${escapeAttr(selected.faccion.toLowerCase())}">${escapeHtml(selected.faccion)}</span>
+        </div>
+      `;
+      bindBrokenImageFallback(selectedBarEl, '.ticket-mini-avatar-img');
+    }
+
+    function renderPickers() {
+      if (ticketsLoading && !ticketCandidates) {
+        pickersEl.innerHTML = '<p class="muted small">Cargando retratos…</p>';
+        return;
+      }
+      if (ticketsLoadError && !ticketCandidates) {
+        pickersEl.innerHTML = `<p class="inline-note is-error">${escapeHtml(ticketsLoadError)}</p>`;
+        return;
+      }
+      if (!ticketCandidates) {
+        pickersEl.innerHTML = '';
+        return;
+      }
+
+      pickersEl.innerHTML = FACTION_ORDER.map((faction) => {
+        const members = ticketCandidates.filter((c) => c.faccion === faction);
+        const isOpen = openFactionPickers.has(faction);
+        return `
+          <details class="faction-picker is-${escapeAttr(faction.toLowerCase())}" data-faction-picker="${escapeAttr(faction)}"${isOpen ? ' open' : ''}>
+            <summary class="faction-picker-summary">
+              <span>${escapeHtml(faction)}</span>
+              <span class="mono small muted">${members.length}</span>
+            </summary>
+            <div class="portrait-picker-grid">
+              ${members
+                .map((member) => {
+                  const selected = member.id === selectedSuspectId;
+                  return `
+                    <button
+                      type="button"
+                      class="portrait-pick-btn${selected ? ' is-selected' : ''}"
+                      data-pick-suspect="${escapeAttr(member.id)}"
+                      aria-pressed="${selected ? 'true' : 'false'}"
+                      aria-label="Seleccionar a ${escapeAttr(member.nombreVisible)}"
+                      title="${escapeAttr(member.nombreVisible)}"
+                    >
+                      ${renderAvatarTokenHtml(member.avatar, member.nombreVisible, 'portrait-pick-avatar')}
+                    </button>
+                  `;
+                })
+                .join('')}
+            </div>
+          </details>
+        `;
+      }).join('');
+
+      bindBrokenImageFallback(pickersEl, '.portrait-pick-avatar-img');
+
+      pickersEl.querySelectorAll('[data-faction-picker]').forEach((det) => {
+        det.addEventListener('toggle', () => {
+          const faction = det.dataset.factionPicker;
+          if (det.open) openFactionPickers.add(faction);
+          else openFactionPickers.delete(faction);
+        });
+      });
+    }
+
+    function renderMyTickets() {
+      if (ticketsLoading && !myTickets) {
+        myCountEl.textContent = '';
+        myListEl.innerHTML = '<li class="muted small">Cargando tus tickets…</li>';
+        return;
+      }
+      if (!myTickets) {
+        myCountEl.textContent = '';
+        myListEl.innerHTML = '';
+        return;
+      }
+
+      myCountEl.textContent = `${myTickets.length}`;
+      if (!myTickets.length) {
+        myListEl.innerHTML =
+          '<li class="ticket-empty muted small">Todavía no has enviado ningún ticket.</li>';
+        return;
+      }
+
+      myListEl.innerHTML = myTickets
+        .map(
+          (t) => `
+            <li class="ticket-card">
+              <div class="ticket-card-head">
+                <span class="ticket-folio mono">${escapeHtml(t.id)}</span>
+                <time class="muted small mono" datetime="${escapeAttr(t.fecha)}">${escapeHtml(formatTicketDate(t.fecha))}</time>
+              </div>
+              <div class="ticket-card-suspect">
+                ${renderAvatarTokenHtml(t.sospechosoAvatar, t.sospechosoNombre, 'ticket-mini-avatar')}
+                <div class="ticket-card-suspect-meta">
+                  <strong translate="no">${escapeHtml(t.sospechosoNombre)}</strong>
+                  ${t.sospechosoFaccion ? `<span class="faction-pill is-${escapeAttr(t.sospechosoFaccion.toLowerCase())}">${escapeHtml(t.sospechosoFaccion)}</span>` : ''}
+                </div>
+              </div>
+              <p class="ticket-card-reason">${escapeHtml(t.motivo)}</p>
+            </li>
+          `,
+        )
+        .join('');
+
+      bindBrokenImageFallback(myListEl, '.ticket-mini-avatar-img');
+    }
+
+    async function loadTicketData() {
+      if (ticketsLoading || (ticketCandidates && myTickets)) return;
+      ticketsLoading = true;
+      ticketsLoadError = '';
+      renderPickers();
+      renderMyTickets();
+
+      const res = await api.getMyTickets();
+      ticketsLoading = false;
+
+      if (!res.ok) {
+        ticketsLoadError = res.error || 'No se pudieron cargar los datos de tickets.';
+        renderPickers();
+        renderMyTickets();
+        return;
+      }
+
+      ticketCandidates = Array.isArray(res.candidates) ? res.candidates : [];
+      myTickets = Array.isArray(res.tickets) ? res.tickets : [];
+      renderPickers();
+      renderSelectedBar();
+      renderMyTickets();
+    }
+
+    updateCharCount();
+    setSubmitFeedback(ticketSubmitFeedback.text, ticketSubmitFeedback.isError);
+    renderPickers();
+    renderSelectedBar();
+    renderMyTickets();
+    loadTicketData();
+
+    pickersEl.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-pick-suspect]');
+      if (!btn) return;
+      const suspectId = btn.dataset.pickSuspect;
+      if (!suspectId) return;
+      selectedSuspectId = suspectId;
+      pickersEl.querySelectorAll('[data-pick-suspect]').forEach((el) => {
+        const isSelected = el.dataset.pickSuspect === selectedSuspectId;
+        el.classList.toggle('is-selected', isSelected);
+        el.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+      });
+      renderSelectedBar();
+      if (ticketSubmitFeedback.isError) setSubmitFeedback('');
+    });
+
+    motivoInput.addEventListener('input', () => {
+      ticketMotivoDraft = motivoInput.value;
+      updateCharCount();
+    });
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const motivo = motivoInput.value.trim();
+
+      if (!selectedSuspectId) {
+        setSubmitFeedback('Selecciona el retrato de un sospechoso antes de enviar.', true);
+        return;
+      }
+      if (motivo.length < 10) {
+        setSubmitFeedback('Describe los indicios con al menos 10 caracteres.', true);
+        motivoInput.focus();
+        return;
+      }
+      if (motivo.length > 600) {
+        setSubmitFeedback('El motivo no puede superar los 600 caracteres.', true);
+        motivoInput.focus();
+        return;
+      }
+
+      setSubmitFeedback('');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Enviando ticket…';
+
+      const res = await api.submitTicket({ sospechoso: selectedSuspectId, motivo });
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Enviar ticket';
+
+      if (!res.ok || !res.ticket) {
+        setSubmitFeedback(res.error || 'No se pudo enviar el ticket.', true);
+        return;
+      }
+
+      myTickets = [res.ticket, ...(myTickets || [])];
+      selectedSuspectId = '';
+      ticketMotivoDraft = '';
+      motivoInput.value = '';
+      updateCharCount();
+      renderPickers();
+      renderSelectedBar();
+      renderMyTickets();
+      setSubmitFeedback(`Ticket registrado con folio ${res.ticket.id}.`);
+
+      if (user.rol === 'staff' && staffTickets) {
+        staffTickets = null;
+        if (staffTicketsOpen) {
+          reloadStaffTicketsUi?.();
+        }
+      }
+    });
+  }
+
   function bindProfileForm(panel) {
     const form = panel.querySelector('.profile-form');
     const input = panel.querySelector('#profile-name-input');
@@ -416,6 +740,7 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
     bindIndexClicks();
     if (user.rol === 'staff') {
       bindStaffPasswords();
+      bindStaffTickets();
     }
 
     const logoutBtn = root.querySelector('[data-action="logout"]');
@@ -574,6 +899,143 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
     });
   }
 
+  function bindStaffTickets() {
+    const details = root.querySelector('[data-role="staff-tickets"]');
+    if (!details) return;
+
+    const countEl = details.querySelector('[data-role="staff-tickets-count"]');
+    const factionSelect = details.querySelector('[data-role="staff-tickets-faction"]');
+    const filterInput = details.querySelector('[data-role="staff-tickets-filter"]');
+    const refreshBtn = details.querySelector('[data-action="refresh-staff-tickets"]');
+    const feedbackEl = details.querySelector('[data-role="staff-tickets-feedback"]');
+    const listEl = details.querySelector('[data-role="staff-tickets-list"]');
+
+    details.open = staffTicketsOpen;
+    factionSelect.value = staffTicketsFaction;
+    filterInput.value = staffTicketsQuery;
+
+    function setFeedback(text, isError = false) {
+      staffTicketsFeedback = { text, isError };
+      feedbackEl.textContent = text;
+      feedbackEl.className = isError ? 'inline-note small is-error' : 'inline-note small';
+    }
+
+    function renderStaffTicketsList() {
+      if (staffTicketsLoading) {
+        listEl.innerHTML = '<li class="staff-passwords-empty muted small">Cargando tickets…</li>';
+        return;
+      }
+      if (!staffTickets) {
+        countEl.textContent = '';
+        listEl.innerHTML = '';
+        return;
+      }
+
+      countEl.textContent = `${staffTickets.length}`;
+
+      const query = staffTicketsQuery.trim().toLowerCase();
+      const filtered = staffTickets.filter((t) => {
+        if (
+          staffTicketsFaction &&
+          t.sospechosoFaccion !== staffTicketsFaction &&
+          t.faccion !== staffTicketsFaction
+        ) {
+          return false;
+        }
+        if (!query) return true;
+        return (
+          t.id.toLowerCase().includes(query) ||
+          t.usuario.toLowerCase().includes(query) ||
+          t.remitenteNombre.toLowerCase().includes(query) ||
+          t.sospechosoNombre.toLowerCase().includes(query) ||
+          t.sospechoso.toLowerCase().includes(query) ||
+          t.motivo.toLowerCase().includes(query)
+        );
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML =
+          '<li class="staff-passwords-empty muted small">No hay tickets que coincidan con el filtro.</li>';
+        return;
+      }
+
+      listEl.innerHTML = filtered
+        .map(
+          (t) => `
+            <li class="staff-ticket-row">
+              <div class="staff-ticket-head">
+                <span class="ticket-folio mono">${escapeHtml(t.id)}</span>
+                <time class="muted mono staff-ticket-date" datetime="${escapeAttr(t.fecha)}">${escapeHtml(formatTicketDate(t.fecha))}</time>
+              </div>
+              <div class="staff-ticket-sender">
+                <span class="muted">Remitente:</span>
+                <span class="mono" translate="no">${escapeHtml(t.usuario)}</span>
+                ${t.faccion ? `<span class="faction-pill is-${escapeAttr(t.faccion.toLowerCase())}">${escapeHtml(t.faccion)}</span>` : ''}
+              </div>
+              <div class="staff-ticket-suspect">
+                ${renderAvatarTokenHtml(t.sospechosoAvatar, t.sospechosoNombre, 'ticket-mini-avatar')}
+                <div class="staff-ticket-suspect-meta">
+                  <span class="muted">Sospechoso:</span>
+                  <strong translate="no">${escapeHtml(t.sospechosoNombre)}</strong>
+                  ${t.sospechosoFaccion ? `<span class="muted">(${escapeHtml(t.sospechosoFaccion)})</span>` : ''}
+                </div>
+              </div>
+              <p class="staff-ticket-reason">${escapeHtml(t.motivo)}</p>
+            </li>
+          `,
+        )
+        .join('');
+
+      bindBrokenImageFallback(listEl, '.ticket-mini-avatar-img');
+    }
+
+    async function loadStaffTickets(force = false) {
+      if (staffTicketsLoading || (!force && staffTickets)) return;
+      staffTicketsLoading = true;
+      refreshBtn.disabled = true;
+      setFeedback('');
+      renderStaffTicketsList();
+
+      const res = await api.getStaffTickets();
+      staffTicketsLoading = false;
+      refreshBtn.disabled = false;
+
+      if (!res.ok || !Array.isArray(res.tickets)) {
+        setFeedback(res.error || 'No se pudo cargar la bandeja de tickets.', true);
+        renderStaffTicketsList();
+        return;
+      }
+
+      staffTickets = res.tickets;
+      renderStaffTicketsList();
+    }
+
+    setFeedback(staffTicketsFeedback.text, staffTicketsFeedback.isError);
+    renderStaffTicketsList();
+    reloadStaffTicketsUi = () => loadStaffTickets(true);
+
+    details.addEventListener('toggle', () => {
+      staffTicketsOpen = details.open;
+      if (details.open && !staffTickets) {
+        loadStaffTickets(false);
+      }
+    });
+
+    factionSelect.addEventListener('change', () => {
+      staffTicketsFaction = factionSelect.value;
+      renderStaffTicketsList();
+    });
+
+    filterInput.addEventListener('input', () => {
+      staffTicketsQuery = filterInput.value;
+      renderStaffTicketsList();
+    });
+
+    refreshBtn.addEventListener('click', () => {
+      loadStaffTickets(true);
+    });
+  }
+
   function bindIndexClicks() {
     root.querySelectorAll('[data-select-item]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -664,6 +1126,38 @@ function renderStaffArchiveBoxHtml(user, caseState) {
           <ul class="staff-passwords-list" data-role="staff-passwords-list"></ul>
         </div>
       </details>
+      <details class="staff-tickets" data-role="staff-tickets">
+        <summary class="staff-passwords-summary">
+          <span>Bandeja de tickets</span>
+          <span class="mono small" data-role="staff-tickets-count"></span>
+        </summary>
+        <div class="staff-passwords-body">
+          <div class="staff-tickets-filters">
+            <select
+              class="staff-tickets-select"
+              data-role="staff-tickets-faction"
+              aria-label="Filtrar por facción"
+            >
+              <option value="">Todas las facciones</option>
+              <option value="Fireflies">Fireflies</option>
+              <option value="Lumoni">Lumoni</option>
+              <option value="Lostwings">Lostwings</option>
+            </select>
+            <input
+              type="search"
+              class="staff-passwords-filter"
+              data-role="staff-tickets-filter"
+              aria-label="Filtrar por sospechoso o remitente"
+              placeholder="Buscar sospechoso o remitente…"
+            />
+            <button type="button" class="btn-secondary btn-compact" data-action="refresh-staff-tickets">
+              Actualizar
+            </button>
+          </div>
+          <p class="inline-note small" data-role="staff-tickets-feedback" aria-live="polite"></p>
+          <ul class="staff-tickets-list" data-role="staff-tickets-list"></ul>
+        </div>
+      </details>
     </div>
   `;
 }
@@ -674,6 +1168,39 @@ function renderStaffNoticeHtml(user, caseState) {
   if (!ahead.length) return '';
   const titles = ahead.map((sp) => sp.titulo).join(', ');
   return `<p class="muted small">Vista de staff: subfases adelantadas respecto al calendario (${escapeHtml(titles)}).</p>`;
+}
+
+function renderAvatarTokenHtml(avatar, displayName, baseClass) {
+  return `
+    <span class="${baseClass}${avatar ? ' has-avatar' : ''}">
+      <span class="${baseClass}-initials" aria-hidden="true">${escapeHtml(getInitials(displayName))}</span>
+      ${
+        avatar
+          ? `<img
+              src="${escapeAttr(avatar)}"
+              alt="${escapeAttr(displayName)}"
+              loading="lazy"
+              class="${baseClass}-img"
+            />`
+          : ''
+      }
+    </span>
+  `;
+}
+
+function formatTicketDate(iso) {
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return iso || '';
+  try {
+    return new Intl.DateTimeFormat('es-MX', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(ts));
+  } catch {
+    return new Date(ts).toISOString().slice(0, 16).replace('T', ' ');
+  }
 }
 
 function getInitials(name) {
