@@ -54,6 +54,15 @@ async function openNotebook(user) {
         await apiJson('/api/auth/logout', { method: 'POST' });
         mountLogin();
       },
+      async getAccountsStatus() {
+        return apiJson('/api/staff/accounts-status', { method: 'GET' });
+      },
+      async resetUserPassword(usuario) {
+        return apiJson('/api/staff/reset-password', {
+          method: 'POST',
+          body: JSON.stringify({ usuario }),
+        });
+      },
     },
   });
 
@@ -64,6 +73,12 @@ function mountLogin(initialError = '', initialErrorStatus = 0) {
   renderAcceso(appRoot, {
     initialError,
     initialErrorStatus,
+    async onCheckUser(usuario) {
+      return apiJson('/api/auth/check', {
+        method: 'POST',
+        body: JSON.stringify({ usuario }),
+      });
+    },
     async onLogin(credentials) {
       const res = await apiJson('/api/auth/login', {
         method: 'POST',

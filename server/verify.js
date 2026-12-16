@@ -3,11 +3,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
+import checkHandler from '../api/auth/check.js';
 import loginHandler from '../api/auth/login.js';
 import logoutHandler from '../api/auth/logout.js';
 import sessionHandler from '../api/auth/session.js';
 import staffInspectHandler from '../api/case/staff-inspect.js';
 import stateHandler from '../api/case/state.js';
+import loginAliasHandler from '../api/login.js';
+import accountsStatusHandler from '../api/staff/accounts-status.js';
+import resetPasswordHandler from '../api/staff/reset-password.js';
 import {
   caesarAllShifts,
   decodeBase64,
@@ -30,6 +34,7 @@ import {
   saveProfileName,
 } from '../src/modules/progreso/storage.js';
 import {
+  SESSION_MAX_AGE_SECONDS,
   SYSTEM_OPEN_AT,
   getSecret,
   isHttpsRequest,
@@ -40,6 +45,14 @@ import {
   signToken,
   verifyToken,
 } from './lib.js';
+import {
+  getPassword,
+  hashPassword,
+  listClaimed,
+  registerPassword,
+  resetPassword,
+  verifyPassword,
+} from './lib/passwordStore.js';
 
 // 1. Decoder checks (all 5 tools, including actual 0.png EXIF binary & Morse payloads)
 assert.equal(decodeBase64(encodeBase64('Taller Akasha 2032').output).output, 'Taller Akasha 2032');
@@ -168,6 +181,89 @@ assert.ok(realPartAcc && realPartAcc.rol === 'participante' && realPartAcc.facci
 assert.ok(firefliesAcc && firefliesAcc.rol === 'participante' && firefliesAcc.faccion === 'Fireflies');
 assert.ok(lostwingsAcc && lostwingsAcc.rol === 'participante' && lostwingsAcc.faccion === 'Lostwings');
 
+// 4b. Password store crypto, .gitignore rule, endpoints existence, and GAS REST contract
+assert.equal(SESSION_MAX_AGE_SECONDS, 1209600, 'Session TTL must be 14 days (1209600 s)');
+assert.equal(loginAliasHandler, loginHandler, '/api/login must delegate to /api/auth/login');
+for (const endpointFile of [
+  'api/auth/check.js',
+  'api/auth/login.js',
+  'api/login.js',
+  'api/staff/accounts-status.js',
+  'api/staff/reset-password.js',
+  'server/lib/passwordStore.js',
+]) {
+  assert.ok(fs.existsSync(endpointFile), `Missing required server/API file: ${endpointFile}`);
+}
+const gitignoreSrc = fs.readFileSync('.gitignore', 'utf8');
+assert.ok(
+  gitignoreSrc.split(/\r?\n/).some((line) => line.trim() === 'server/data/passwords.local.json'),
+  'server/data/passwords.local.json must be listed in .gitignore',
+);
+
+const hashA = await hashPassword('ClavePrueba2032!');
+const hashB = await hashPassword('ClavePrueba2032!');
+assert.match(hashA, /^[0-9a-f]{32}:[0-9a-f]{128}$/, 'hashPassword must use 16-byte saltHex:64-byte hashHex');
+assert.notEqual(hashA, hashB, 'Each hashPassword call must use a unique random salt');
+assert.equal(await verifyPassword('ClavePrueba2032!', hashA), true);
+assert.equal(await verifyPassword('ClaveIncorrecta', hashA), false);
+assert.equal(await verifyPassword('ClavePrueba2032!', 'malformed'), false);
+
+// Mock Google Apps Script REST calls to verify payload, redirect:'follow', and ALREADY_REGISTERED handling
+const prevFetch = globalThis.fetch;
+const prevGasUrl = process.env.AKASHA_GAS_URL;
+const prevGasSecret = process.env.AKASHA_GAS_SECRET;
+try {
+  const gasCalls = [];
+  process.env.AKASHA_GAS_URL = 'https://script.google.com/macros/s/test/exec';
+  process.env.AKASHA_GAS_SECRET = 'gas-test-secret';
+  globalThis.fetch = async (url, opts) => {
+    const body = JSON.parse(opts.body);
+    gasCalls.push({ url, method: opts.method, redirect: opts.redirect, body });
+    if (body.action === 'get') {
+      return {
+        ok: true,
+        text: async () => JSON.stringify({ hasPassword: true, hash: hashA }),
+      };
+    }
+    if (body.action === 'register' && body.usuario === 'DupUser') {
+      return {
+        ok: true,
+        text: async () => JSON.stringify({ ok: false, error: 'ALREADY_REGISTERED' }),
+      };
+    }
+    if (body.action === 'list_claimed') {
+      return {
+        ok: true,
+        text: async () => JSON.stringify({ claimed: ['LumoniAglaea2032'] }),
+      };
+    }
+    return { ok: true, text: async () => JSON.stringify({ ok: true }) };
+  };
+
+  const gasGet = await getPassword('LumoniAglaea2032');
+  assert.equal(gasGet.hasPassword, true);
+  assert.equal(gasGet.hash, hashA);
+  await assert.rejects(
+    () => registerPassword('DupUser', hashA),
+    (err) => err?.code === 'ALREADY_REGISTERED',
+  );
+  await resetPassword('LumoniAglaea2032');
+  const gasClaimed = await listClaimed();
+  assert.deepEqual(gasClaimed, ['LumoniAglaea2032']);
+  assert.equal(gasCalls.length, 4);
+  for (const c of gasCalls) {
+    assert.equal(c.method, 'POST');
+    assert.equal(c.redirect, 'follow');
+    assert.equal(c.body.secret, 'gas-test-secret');
+  }
+} finally {
+  globalThis.fetch = prevFetch;
+  if (prevGasUrl === undefined) delete process.env.AKASHA_GAS_URL;
+  else process.env.AKASHA_GAS_URL = prevGasUrl;
+  if (prevGasSecret === undefined) delete process.env.AKASHA_GAS_SECRET;
+  else process.env.AKASHA_GAS_SECRET = prevGasSecret;
+}
+
 // 5. Removed modules & files must stay deleted; vercel.json must parse cleanly
 for (const removed of [
   'api/case/unlock.js',
@@ -266,6 +362,17 @@ assert.equal(accesoSrc.includes('emblem-medallion'), false, 'Second medallion em
 assert.equal(accesoSrc.includes('placeholder'), false, 'Login input must have no placeholder');
 assert.ok(accesoSrc.includes('Bienvenido a...'));
 assert.ok(accesoSrc.includes('Terminal Akasha'));
+for (const label of [
+  'Continuar',
+  'Primer ingreso: crea una contraseña personal para proteger tu cuenta',
+  'Crear contraseña',
+  'Confirmar contraseña',
+  'Registrar y entrar',
+  'Ingresar',
+  'Cambiar usuario',
+]) {
+  assert.ok(accesoSrc.includes(label), `Missing two-step login copy in acceso.js: ${label}`);
+}
 
 const cuadernoSrc = fs.readFileSync('src/views/cuaderno/cuaderno.js', 'utf8');
 assert.ok(
@@ -273,6 +380,9 @@ assert.ok(
     cuadernoSrc.includes("if (user.rol !== 'staff') return '';"),
   'Archivo disponible box must be exclusive to staff',
 );
+for (const staffCopy of ['Control de contraseñas', 'Activa', 'Sin registrar', 'Restablecer']) {
+  assert.ok(cuadernoSrc.includes(staffCopy), `Missing staff password control copy in cuaderno.js: ${staffCopy}`);
+}
 assert.ok(
   cuadernoSrc.includes(
     'En esta pestaña encontrarás a aquellas personas que hayan sido nombradas sospechosas de algo. Toma en cuenta las pistas recolectadas e indica a tu gerente inmediato sobre tus sospechas, se registrará en esta plataforma tu mención de manera anónima. :)',
@@ -427,11 +537,23 @@ try {
   assert.equal((await callHandler(sessionHandler)).status, 401);
   assert.equal((await callHandler(stateHandler)).status, 401);
   assert.equal((await callHandler(staffInspectHandler)).status, 401);
+  assert.equal((await callHandler(accountsStatusHandler)).status, 401);
+  assert.equal(
+    (await callHandler(resetPasswordHandler, { method: 'POST', body: { usuario: 'LumoniAglaea2032' } })).status,
+    401,
+  );
 
   // --- Phase A: BEFORE scheduled opening (force future openAt) ---
   process.env.AKASHA_OPEN_AT_TEST = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
-  // Unknown or retired provisional users -> generic 401
+  // Unknown or retired provisional users -> 404 on /api/auth/check, generic 401 on /api/auth/login
+  const unknownCheck = await callHandler(checkHandler, {
+    method: 'POST',
+    body: { usuario: 'UsuarioInexistente2032' },
+  });
+  assert.equal(unknownCheck.status, 404);
+  assert.equal(unknownCheck.json.exists, false);
+
   assert.equal(
     (await callHandler(loginHandler, { method: 'POST', body: { usuario: 'UsuarioInexistente2032' } })).status,
     401,
@@ -446,9 +568,14 @@ try {
   );
 
   // Real participant (LumoniAglaea2032) before opening -> 403 scheduled opening notice, no cookie set
-  const blockedPartLogin = await callHandler(loginHandler, {
+  const blockedPartCheck = await callHandler(checkHandler, {
     method: 'POST',
     body: { usuario: 'LumoniAglaea2032' },
+  });
+  assert.equal(blockedPartCheck.status, 403);
+  const blockedPartLogin = await callHandler(loginHandler, {
+    method: 'POST',
+    body: { usuario: 'LumoniAglaea2032', password: 'Password123', confirmPassword: 'Password123' },
   });
   assert.equal(blockedPartLogin.status, 403);
   assert.equal(blockedPartLogin.json.openAt, SYSTEM_OPEN_AT);
@@ -466,16 +593,64 @@ try {
   assert.equal(blockedPartState.json.openAt, SYSTEM_OPEN_AT);
   jar.clear();
 
-  // Real staff (LumoniWriothesleyStaffElaris2032) before opening -> 200 login, 200 state with all subphases + staffAheadSubphases
-  const staffLoginBefore = await callHandler(loginHandler, {
+  // Real staff (LumoniWriothesleyStaffElaris2032) before opening -> check, validate, register, then login
+  const staffCheckBefore = await callHandler(checkHandler, {
     method: 'POST',
     body: { usuario: 'LumoniWriothesleyStaffElaris2032' },
+  });
+  assert.equal(staffCheckBefore.status, 200);
+  assert.deepEqual(staffCheckBefore.json, { exists: true, hasPassword: false });
+
+  // First-login password validation rules (>= 6 chars, no leading/trailing spaces, match confirmPassword)
+  assert.equal(
+    (
+      await callHandler(loginHandler, {
+        method: 'POST',
+        body: { usuario: 'LumoniWriothesleyStaffElaris2032', password: 'short', confirmPassword: 'short' },
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await callHandler(loginHandler, {
+        method: 'POST',
+        body: { usuario: 'LumoniWriothesleyStaffElaris2032', password: '  Staff2032  ', confirmPassword: '  Staff2032  ' },
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await callHandler(loginHandler, {
+        method: 'POST',
+        body: { usuario: 'LumoniWriothesleyStaffElaris2032', password: 'StaffClave2032', confirmPassword: 'OtraClave2032' },
+      })
+    ).status,
+    400,
+  );
+
+  const staffLoginBefore = await callHandler(loginHandler, {
+    method: 'POST',
+    body: {
+      usuario: 'LumoniWriothesleyStaffElaris2032',
+      password: 'StaffClave2032',
+      confirmPassword: 'StaffClave2032',
+    },
   });
   assert.equal(staffLoginBefore.status, 200);
   assert.equal(staffLoginBefore.json.user.rol, 'staff');
   assert.equal(staffLoginBefore.json.user.faccion, 'Lumoni');
   assert.equal(staffLoginBefore.json.user.nombreVisible, 'Wriothesley');
+  assert.match(staffLoginBefore.setCookies[0] || '', /Max-Age=1209600/, 'Session cookie must set 14-day Max-Age');
   assert.equal(jar.has('akasha_progress'), false, 'akasha_progress cookie must never be set');
+
+  const staffCheckAfterReg = await callHandler(checkHandler, {
+    method: 'POST',
+    body: { usuario: 'LumoniWriothesleyStaffElaris2032' },
+  });
+  assert.equal(staffCheckAfterReg.status, 200);
+  assert.deepEqual(staffCheckAfterReg.json, { exists: true, hasPassword: true });
 
   const stStaff = await callHandler(stateHandler);
   assert.equal(stStaff.status, 200);
@@ -489,21 +664,61 @@ try {
   assert.equal(inspectRes.json.subphases.length, 3);
   assert.equal(inspectRes.json.subphases[2].isFutureByCalendar, true);
 
+  // Staff password status endpoint lists all 64 accounts accurately
+  const staffStatusRes = await callHandler(accountsStatusHandler);
+  assert.equal(staffStatusRes.status, 200);
+  assert.equal(staffStatusRes.json.total, 64);
+  assert.equal(staffStatusRes.json.claimedCount, 1);
+  assert.equal(
+    staffStatusRes.json.accounts.find((a) => a.usuario === 'LumoniWriothesleyStaffElaris2032')?.hasPassword,
+    true,
+  );
+  assert.equal(
+    staffStatusRes.json.accounts.find((a) => a.usuario === 'LumoniAglaea2032')?.hasPassword,
+    false,
+  );
+
   assert.equal((await callHandler(logoutHandler, { method: 'POST' })).status, 200);
   assert.equal((await callHandler(sessionHandler)).status, 401);
+
+  // Returning staff user with wrong password -> 401, with right password via /api/login alias -> 200
+  assert.equal(
+    (
+      await callHandler(loginAliasHandler, {
+        method: 'POST',
+        body: { usuario: 'LumoniWriothesleyStaffElaris2032', password: 'WrongPassword' },
+      })
+    ).status,
+    401,
+  );
+  const staffRelogin = await callHandler(loginAliasHandler, {
+    method: 'POST',
+    body: { usuario: 'LumoniWriothesleyStaffElaris2032', password: 'StaffClave2032' },
+  });
+  assert.equal(staffRelogin.status, 200);
+  assert.match(staffRelogin.setCookies[0] || '', /Max-Age=1209600/);
+  assert.equal((await callHandler(logoutHandler, { method: 'POST' })).status, 200);
 
   // --- Phase B: AFTER scheduled opening (force past openAt) ---
   process.env.AKASHA_OPEN_AT_TEST = new Date(Date.now() - 60 * 1000).toISOString();
 
-  // Real participant (LumoniAglaea2032) logs in with usuario only (no password)
-  const partLoginAfter = await callHandler(loginHandler, {
+  // Real participant (LumoniAglaea2032) checks, registers password on first login, then logs back in
+  const partCheckFirst = await callHandler(checkHandler, {
     method: 'POST',
     body: { usuario: 'LumoniAglaea2032' },
+  });
+  assert.equal(partCheckFirst.status, 200);
+  assert.deepEqual(partCheckFirst.json, { exists: true, hasPassword: false });
+
+  const partLoginAfter = await callHandler(loginHandler, {
+    method: 'POST',
+    body: { usuario: 'LumoniAglaea2032', password: 'AglaeaClave2032', confirmPassword: 'AglaeaClave2032' },
   });
   assert.equal(partLoginAfter.status, 200);
   assert.equal(partLoginAfter.json.user.rol, 'participante');
   assert.equal(partLoginAfter.json.user.faccion, 'Lumoni');
   assert.equal(partLoginAfter.json.user.nombreVisible, 'Aglaea');
+  assert.match(partLoginAfter.setCookies[0] || '', /Max-Age=1209600/);
   assert.equal(jar.has('akasha_progress'), false);
 
   const sessPart = await callHandler(sessionHandler);
@@ -528,19 +743,68 @@ try {
     'Future subphase evidences must never leak to participants',
   );
 
-  // Participant cannot access staff-inspect even with spoofed headers/query
+  // Participant cannot access staff endpoints even with spoofed headers/query
   const deniedInspect = await callHandler(staffInspectHandler, {
     url: '/api/case/staff-inspect?rol=staff',
     headers: { 'x-role': 'staff' },
   });
   assert.equal(deniedInspect.status, 403);
+  assert.equal(
+    (await callHandler(accountsStatusHandler, { headers: { 'x-role': 'staff' } })).status,
+    403,
+  );
+  assert.equal(
+    (
+      await callHandler(resetPasswordHandler, {
+        method: 'POST',
+        body: { usuario: 'LumoniAglaea2032' },
+        headers: { 'x-role': 'staff' },
+      })
+    ).status,
+    403,
+  );
 
-  // Verify Fireflies & Lostwings participants also log in cleanly after opening
+  // Staff resets LumoniAglaea2032's password so she can register a new one
+  assert.equal(
+    (
+      await callHandler(loginHandler, {
+        method: 'POST',
+        body: { usuario: 'LumoniWriothesleyStaffElaris2032', password: 'StaffClave2032' },
+      })
+    ).status,
+    200,
+  );
+  const resetRes = await callHandler(resetPasswordHandler, {
+    method: 'POST',
+    body: { usuario: 'LumoniAglaea2032' },
+  });
+  assert.equal(resetRes.status, 200);
+  assert.deepEqual(resetRes.json, { ok: true, usuario: 'LumoniAglaea2032' });
+  assert.equal((await callHandler(logoutHandler, { method: 'POST' })).status, 200);
+
+  const checkAfterReset = await callHandler(checkHandler, {
+    method: 'POST',
+    body: { usuario: 'LumoniAglaea2032' },
+  });
+  assert.equal(checkAfterReset.status, 200);
+  assert.deepEqual(checkAfterReset.json, { exists: true, hasPassword: false });
+
+  // Participant re-registers a new password after reset
+  const partReregister = await callHandler(loginHandler, {
+    method: 'POST',
+    body: { usuario: 'LumoniAglaea2032', password: 'NuevaClave2032', confirmPassword: 'NuevaClave2032' },
+  });
+  assert.equal(partReregister.status, 200);
+
+  // Verify Fireflies & Lostwings participants also register and log in cleanly after opening
   for (const [usuario, faccion] of [
     ['FirefliesAlbedo2032', 'Fireflies'],
     ['LostwingsAlyosha2032', 'Lostwings'],
   ]) {
-    const res = await callHandler(loginHandler, { method: 'POST', body: { usuario } });
+    const res = await callHandler(loginHandler, {
+      method: 'POST',
+      body: { usuario, password: `${faccion}2032!`, confirmPassword: `${faccion}2032!` },
+    });
     assert.equal(res.status, 200);
     assert.equal(res.json.user.faccion, faccion);
   }
@@ -549,7 +813,7 @@ try {
   assert.equal((await callHandler(sessionHandler)).status, 401);
 
   console.log(
-    'ALL CHECKS PASSED: decoders, 64-account roster (11 staff / 53 participante), scheduled opening gate (2026-12-16T10:00:00Z), automatic releaseAt, staff preview, faction themes, profile storage, EXIF, and cleanup.',
+    'ALL CHECKS PASSED: decoders, scrypt password store (local + GAS contract), 2-step login & staff reset endpoints, 14-day sessions, 64-account roster (11 staff / 53 participante), scheduled opening gate (2026-12-16T10:00:00Z), automatic releaseAt, staff preview, faction themes, profile storage, EXIF, and cleanup.',
   );
 } finally {
   delete process.env.AKASHA_DATA_DIR;

@@ -6,3 +6,4 @@ node_modules/
 PENDING.md
 graphify-out/
 assets-originales/
+server/data/passwords.local.json

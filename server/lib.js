@@ -48,6 +48,7 @@ export function isHttpsRequest(req) {
 
 export const SYSTEM_OPEN_AT = '2026-12-16T10:00:00Z';
 export const SYSTEM_OPEN_LABEL = '16 de diciembre de 2026 a las 02:00 a. m. (hora de Tijuana, UTC-8)';
+export const SESSION_MAX_AGE_SECONDS = 1209600; // 14 days
 
 export function getSystemOpenAtMs() {
   const raw = !isProd() && process.env.AKASHA_OPEN_AT_TEST ? process.env.AKASHA_OPEN_AT_TEST : SYSTEM_OPEN_AT;

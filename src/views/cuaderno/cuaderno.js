@@ -27,6 +27,11 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
   const localState = loadLocalProgress(user.usuario);
   let displayName = loadProfileName(user.usuario, user.nombreVisible);
   let selectedItemId = null;
+  let staffPasswordsOpen = false;
+  let staffPasswordsFilter = '';
+  let staffAccounts = null;
+  let staffAccountsLoading = false;
+  let staffPasswordsFeedback = { text: '', isError: false };
 
   function persistLocal() {
     saveLocalProgress(user.usuario, localState);
@@ -409,10 +414,163 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
     });
 
     bindIndexClicks();
+    if (user.rol === 'staff') {
+      bindStaffPasswords();
+    }
 
     const logoutBtn = root.querySelector('[data-action="logout"]');
     logoutBtn.addEventListener('click', async () => {
       await api.logout();
+    });
+  }
+
+  function bindStaffPasswords() {
+    const details = root.querySelector('[data-role="staff-passwords"]');
+    if (!details) return;
+
+    const countEl = details.querySelector('[data-role="staff-passwords-count"]');
+    const filterInput = details.querySelector('[data-role="staff-passwords-filter"]');
+    const refreshBtn = details.querySelector('[data-action="refresh-passwords"]');
+    const feedbackEl = details.querySelector('[data-role="staff-passwords-feedback"]');
+    const listEl = details.querySelector('[data-role="staff-passwords-list"]');
+
+    details.open = staffPasswordsOpen;
+    filterInput.value = staffPasswordsFilter;
+
+    function setFeedback(text, isError = false) {
+      staffPasswordsFeedback = { text, isError };
+      feedbackEl.textContent = text;
+      feedbackEl.className = isError ? 'inline-note small is-error' : 'inline-note small';
+    }
+
+    function renderAccountsList() {
+      if (staffAccountsLoading) {
+        listEl.innerHTML = '<li class="staff-passwords-empty muted small">Cargando cuentas…</li>';
+        return;
+      }
+      if (!staffAccounts) {
+        countEl.textContent = '';
+        listEl.innerHTML = '';
+        return;
+      }
+
+      const activeCount = staffAccounts.filter((a) => a.hasPassword).length;
+      countEl.textContent = `${activeCount} / ${staffAccounts.length}`;
+
+      const query = staffPasswordsFilter.trim().toLowerCase();
+      const filtered = query
+        ? staffAccounts.filter(
+            (a) =>
+              a.usuario.toLowerCase().includes(query) ||
+              a.nombreVisible.toLowerCase().includes(query) ||
+              a.faccion.toLowerCase().includes(query),
+          )
+        : staffAccounts;
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<li class="staff-passwords-empty muted small">Sin coincidencias.</li>';
+        return;
+      }
+
+      listEl.innerHTML = filtered
+        .map(
+          (acc) => `
+            <li class="staff-password-row">
+              <div class="staff-password-info">
+                <strong translate="no">${escapeHtml(acc.nombreVisible)}</strong>
+                <span class="mono staff-password-user" translate="no">${escapeHtml(acc.usuario)}</span>
+                <span class="muted staff-password-meta">${escapeHtml(acc.faccion)}${acc.rol === 'staff' ? ' · staff' : ''}</span>
+              </div>
+              <div class="staff-password-actions">
+                <span class="password-status ${acc.hasPassword ? 'is-active' : 'is-pending'}">
+                  ${acc.hasPassword ? 'Activa' : 'Sin registrar'}
+                </span>
+                ${
+                  acc.hasPassword
+                    ? `<button
+                        type="button"
+                        class="btn-link is-danger staff-reset-btn"
+                        data-action="reset-password"
+                        data-usuario="${escapeAttr(acc.usuario)}"
+                      >Restablecer</button>`
+                    : ''
+                }
+              </div>
+            </li>
+          `,
+        )
+        .join('');
+    }
+
+    async function loadAccounts(force = false) {
+      if (staffAccountsLoading || (!force && staffAccounts)) return;
+      staffAccountsLoading = true;
+      refreshBtn.disabled = true;
+      setFeedback('');
+      renderAccountsList();
+
+      const res = await api.getAccountsStatus();
+      staffAccountsLoading = false;
+      refreshBtn.disabled = false;
+
+      if (!res.ok || !Array.isArray(res.accounts)) {
+        setFeedback(res.error || 'No se pudo cargar el estado de las contraseñas.', true);
+        renderAccountsList();
+        return;
+      }
+
+      staffAccounts = res.accounts;
+      renderAccountsList();
+    }
+
+    setFeedback(staffPasswordsFeedback.text, staffPasswordsFeedback.isError);
+    renderAccountsList();
+
+    details.addEventListener('toggle', () => {
+      staffPasswordsOpen = details.open;
+      if (details.open && !staffAccounts) {
+        loadAccounts(false);
+      }
+    });
+
+    filterInput.addEventListener('input', () => {
+      staffPasswordsFilter = filterInput.value;
+      renderAccountsList();
+    });
+
+    refreshBtn.addEventListener('click', () => {
+      loadAccounts(true);
+    });
+
+    listEl.addEventListener('click', async (ev) => {
+      const btn = ev.target.closest('[data-action="reset-password"]');
+      if (!btn || btn.disabled) return;
+      const targetUser = btn.dataset.usuario;
+      if (!targetUser) return;
+
+      const confirmed = window.confirm(
+        `¿Restablecer la contraseña de ${targetUser}? Deberá crear una nueva en su próximo ingreso.`,
+      );
+      if (!confirmed) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Restableciendo…';
+      setFeedback('');
+
+      const res = await api.resetUserPassword(targetUser);
+      if (!res.ok) {
+        setFeedback(res.error || 'No se pudo restablecer la contraseña.', true);
+        btn.disabled = false;
+        btn.textContent = 'Restablecer';
+        return;
+      }
+
+      if (staffAccounts) {
+        const entry = staffAccounts.find((a) => a.usuario === targetUser);
+        if (entry) entry.hasPassword = false;
+      }
+      setFeedback(`Contraseña de ${targetUser} restablecida.`);
+      renderAccountsList();
     });
   }
 
@@ -484,6 +642,28 @@ function renderStaffArchiveBoxHtml(user, caseState) {
           .join('')}
       </ul>
       ${renderStaffNoticeHtml(user, caseState)}
+      <details class="staff-passwords" data-role="staff-passwords">
+        <summary class="staff-passwords-summary">
+          <span>Control de contraseñas</span>
+          <span class="mono small" data-role="staff-passwords-count"></span>
+        </summary>
+        <div class="staff-passwords-body">
+          <div class="staff-passwords-toolbar">
+            <input
+              type="search"
+              class="staff-passwords-filter"
+              data-role="staff-passwords-filter"
+              aria-label="Filtrar cuentas"
+              placeholder="Buscar usuario, nombre o área…"
+            />
+            <button type="button" class="btn-secondary btn-compact" data-action="refresh-passwords">
+              Actualizar
+            </button>
+          </div>
+          <p class="inline-note small" data-role="staff-passwords-feedback" aria-live="polite"></p>
+          <ul class="staff-passwords-list" data-role="staff-passwords-list"></ul>
+        </div>
+      </details>
     </div>
   `;
 }
