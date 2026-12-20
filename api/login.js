@@ -1,1 +1,1 @@
-export { default } from './auth/login.js';
+export { handleLogin as default } from './auth/[action].js';

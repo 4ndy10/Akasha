@@ -47,12 +47,24 @@ export function createDevServer() {
         const apiDir = path.join(root, 'api');
         const directFile = rel ? resolveSafe(apiDir, `/${rel}.js`) : null;
         const indexFile = rel ? resolveSafe(apiDir, `/${rel}/index.js`) : null;
-        const handlerFile =
+        let handlerFile =
           directFile && fs.existsSync(directFile) && fs.statSync(directFile).isFile()
             ? directFile
             : indexFile && fs.existsSync(indexFile) && fs.statSync(indexFile).isFile()
               ? indexFile
               : null;
+        if (!handlerFile && rel) {
+          const segments = rel.split('/').filter(Boolean);
+          if (segments.length >= 2) {
+            const parent = segments.slice(0, -1).join('/');
+            const action = segments[segments.length - 1];
+            const dynamicFile = resolveSafe(apiDir, `/${parent}/[action].js`);
+            if (dynamicFile && fs.existsSync(dynamicFile) && fs.statSync(dynamicFile).isFile()) {
+              handlerFile = dynamicFile;
+              req.query = { ...Object.fromEntries(url.searchParams), action };
+            }
+          }
+        }
         if (!handlerFile) {
           res.statusCode = 404;
           res.setHeader('Content-Type', 'application/json; charset=utf-8');

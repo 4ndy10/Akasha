@@ -149,6 +149,20 @@ export function sendJson(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
+export function getRouteAction(req, prefix) {
+  const url = new URL(req.url || '/', `http://${req.headers?.host || 'localhost'}`);
+  const pathname = decodeURIComponent(url.pathname).replace(/\/+$/, '');
+  const base = prefix.replace(/\/+$/, '');
+  if (pathname.startsWith(`${base}/`)) {
+    const rest = pathname.slice(base.length + 1);
+    if (rest && !rest.includes('/') && !rest.startsWith('[')) return rest;
+  }
+  if (req.query?.action) {
+    return Array.isArray(req.query.action) ? String(req.query.action[0]) : String(req.query.action);
+  }
+  return url.searchParams.get('action') || '';
+}
+
 export async function readJsonBody(req, maxBytes = 16384) {
   if (req.body && typeof req.body === 'object') return req.body;
   if (typeof req.body === 'string') return JSON.parse(req.body);

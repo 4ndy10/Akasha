@@ -3,20 +3,33 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import checkHandler from '../api/auth/check.js';
-import loginHandler from '../api/auth/login.js';
-import logoutHandler from '../api/auth/logout.js';
-import sessionHandler from '../api/auth/session.js';
-import staffInspectHandler from '../api/case/staff-inspect.js';
-import stateHandler from '../api/case/state.js';
+import authRouter, { handleLogin as authLoginFn } from '../api/auth/[action].js';
+import caseRouter from '../api/case/[action].js';
 import loginAliasHandler from '../api/login.js';
-import akashaChatHandler from '../api/logs/akasha-chat.js';
-import archivo11Handler from '../api/logs/archivo-11.js';
-import boletinCodeHandler from '../api/logs/boletin-code.js';
-import accountsStatusHandler from '../api/staff/accounts-status.js';
-import resetPasswordHandler from '../api/staff/reset-password.js';
-import staffTicketsHandler from '../api/staff/tickets.js';
+import logsRouter from '../api/logs/[action].js';
+import staffRouter from '../api/staff/[action].js';
 import ticketsHandler from '../api/tickets/index.js';
+
+function routeTo(router, pathname) {
+  return (req, res) => {
+    const qs = req.url && req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+    req.url = `${pathname}${qs}`;
+    return router(req, res);
+  };
+}
+
+const checkHandler = routeTo(authRouter, '/api/auth/check');
+const loginHandler = routeTo(authRouter, '/api/auth/login');
+const logoutHandler = routeTo(authRouter, '/api/auth/logout');
+const sessionHandler = routeTo(authRouter, '/api/auth/session');
+const staffInspectHandler = routeTo(caseRouter, '/api/case/staff-inspect');
+const stateHandler = routeTo(caseRouter, '/api/case/state');
+const akashaChatHandler = routeTo(logsRouter, '/api/logs/akasha-chat');
+const archivo11Handler = routeTo(logsRouter, '/api/logs/archivo-11');
+const boletinCodeHandler = routeTo(logsRouter, '/api/logs/boletin-code');
+const accountsStatusHandler = routeTo(staffRouter, '/api/staff/accounts-status');
+const resetPasswordHandler = routeTo(staffRouter, '/api/staff/reset-password');
+const staffTicketsHandler = routeTo(staffRouter, '/api/staff/tickets');
 import {
   caesarAllShifts,
   decodeBase64,
@@ -241,19 +254,27 @@ assert.ok(
     sigewinneAcc.avatar === '/assets/retratos/Sigewinne_PFP.webp',
 );
 
-// 4b. Password store crypto, .gitignore rule, endpoints existence, and GAS REST contract
+// 4b. Password store crypto, .gitignore rule, endpoints existence, Vercel Hobby function limit (<= 12), and GAS REST contract
 assert.equal(SESSION_MAX_AGE_SECONDS, 1209600, 'Session TTL must be 14 days (1209600 s)');
-assert.equal(loginAliasHandler, loginHandler, '/api/login must delegate to /api/auth/login');
+assert.equal(loginAliasHandler, authLoginFn, '/api/login must delegate to /api/auth/login');
+const apiJsFiles = fs
+  .readdirSync('api', { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile() && /\.js$/i.test(entry.name))
+  .map((entry) => path.join(entry.parentPath || entry.path, entry.name));
+assert.ok(
+  apiJsFiles.length <= 12,
+  `Vercel Hobby limit exceeded: found ${apiJsFiles.length} serverless functions in api/ (max 12)`,
+);
+assert.ok(
+  apiJsFiles.length <= 9,
+  `Expected consolidated api/ to stay at <= 9 functions, found ${apiJsFiles.length}`,
+);
 for (const endpointFile of [
-  'api/auth/check.js',
-  'api/auth/login.js',
+  'api/auth/[action].js',
+  'api/case/[action].js',
   'api/login.js',
-  'api/logs/akasha-chat.js',
-  'api/logs/boletin-code.js',
-  'api/logs/archivo-11.js',
-  'api/staff/accounts-status.js',
-  'api/staff/reset-password.js',
-  'api/staff/tickets.js',
+  'api/logs/[action].js',
+  'api/staff/[action].js',
   'api/tickets/index.js',
   'server/data/akasha_chat.json',
   'server/data/archivo_11_meta.json',
@@ -1542,6 +1563,44 @@ try {
 
     const unauthArchivo11Res = await fetch(`${base}/api/logs/archivo-11`);
     assert.equal(unauthArchivo11Res.status, 401);
+
+    assert.equal((await fetch(`${base}/api/logs/inexistente`)).status, 404);
+    assert.equal((await fetch(`${base}/api/auth/session`)).status, 401);
+    assert.equal((await fetch(`${base}/api/case/state`)).status, 401);
+    assert.equal((await fetch(`${base}/api/case/staff-inspect`)).status, 401);
+    assert.equal((await fetch(`${base}/api/staff/accounts-status`)).status, 401);
+    assert.equal((await fetch(`${base}/api/staff/tickets`)).status, 401);
+    assert.equal((await fetch(`${base}/api/tickets`)).status, 401);
+    assert.equal(
+      (
+        await fetch(`${base}/api/staff/reset-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuario: 'LumoniAglaea2032' }),
+        })
+      ).status,
+      401,
+    );
+    assert.equal(
+      (
+        await fetch(`${base}/api/auth/check`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuario: 'UsuarioInexistente2032' }),
+        })
+      ).status,
+      404,
+    );
+    assert.equal(
+      (
+        await fetch(`${base}/api/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuario: 'UsuarioInexistente2032' }),
+        })
+      ).status,
+      401,
+    );
 
     const assetRes = await fetch(`${base}/assets/retratos/Wriothesley_PFP.webp`);
     assert.equal(assetRes.status, 200);
