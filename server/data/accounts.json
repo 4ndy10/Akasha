@@ -46,6 +46,7 @@
     { "usuario": "FirefliesOdette2032", "nombreVisible": "Odette", "rol": "participante", "faccion": "Fireflies", "avatar": "/assets/retratos/Odette_PFP.webp" },
     { "usuario": "LumoniPhainonStaffElaris2032", "nombreVisible": "Phainon", "rol": "staff", "faccion": "Lumoni", "avatar": "/assets/retratos/Phainon_PFP.webp" },
     { "usuario": "LumoniPierro2032", "nombreVisible": "Pierro", "rol": "participante", "faccion": "Lumoni", "avatar": "/assets/retratos/Pierro_PFP.webp" },
+    { "usuario": "LostwingsPruebas2032", "nombreVisible": "Pruebas", "rol": "participante", "faccion": "Lostwings", "avatar": "/assets/retratos/Gaming_PFP.webp", "excludeFromTickets": true },
     { "usuario": "FirefliesRazor2032", "nombreVisible": "Razor", "rol": "participante", "faccion": "Fireflies", "avatar": "/assets/retratos/Razor_PFP.webp" },
     { "usuario": "LumoniRerir2032", "nombreVisible": "Rerir", "rol": "participante", "faccion": "Lumoni", "avatar": "/assets/retratos/Rerir_PFP.webp" },
     { "usuario": "LumoniSandrone2032", "nombreVisible": "Sandrone", "rol": "participante", "faccion": "Lumoni", "avatar": "/assets/retratos/Sandrone_PFP.webp" },

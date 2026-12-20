@@ -67,6 +67,10 @@ export function createDevServer() {
       let filePath = null;
       if (pathname === '/' || pathname === '/index.html') {
         filePath = path.join(root, 'public', 'index.html');
+      } else if (pathname === '/registro-akasha' || pathname === '/registro-akasha/') {
+        filePath = path.join(root, 'public', 'registro-akasha', 'index.html');
+      } else if (pathname === '/archivo-11' || pathname === '/archivo-11/') {
+        filePath = path.join(root, 'public', 'archivo-11', 'index.html');
       } else if (pathname.startsWith('/src/')) {
         filePath = resolveSafe(root, pathname);
       } else if (pathname.startsWith('/data/')) {

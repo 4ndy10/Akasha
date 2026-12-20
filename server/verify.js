@@ -10,6 +10,9 @@ import sessionHandler from '../api/auth/session.js';
 import staffInspectHandler from '../api/case/staff-inspect.js';
 import stateHandler from '../api/case/state.js';
 import loginAliasHandler from '../api/login.js';
+import akashaChatHandler from '../api/logs/akasha-chat.js';
+import archivo11Handler from '../api/logs/archivo-11.js';
+import boletinCodeHandler from '../api/logs/boletin-code.js';
 import accountsStatusHandler from '../api/staff/accounts-status.js';
 import resetPasswordHandler from '../api/staff/reset-password.js';
 import staffTicketsHandler from '../api/staff/tickets.js';
@@ -56,6 +59,7 @@ import {
   verifyPassword,
 } from './lib/passwordStore.js';
 import { getMyTickets, listTickets, submitTicket } from './lib/ticketStore.js';
+import { createDevServer } from './dev.js';
 
 // 1. Decoder checks (all 5 tools, including actual 0.png EXIF binary & Morse payloads)
 assert.equal(decodeBase64(encodeBase64('Taller Akasha 2032').output).output, 'Taller Akasha 2032');
@@ -138,9 +142,9 @@ assert.equal(isSystemOpenForRole('staff', beforeOpenMs), true);
 assert.equal(isSystemOpenForRole('participante', atOpenMs), true);
 assert.equal(isSystemOpenForRole('staff', atOpenMs), true);
 
-// 4. Real accounts.json structure check (61 definitive accounts: 11 staff + 50 participante, no passwords/duplicates/accents/spaces)
+// 4. Real accounts.json structure check (62 accounts: 61 real + 1 test with excludeFromTickets: true; 11 staff + 51 participante)
 const realAccounts = readServerData('accounts.json').accounts;
-assert.equal(realAccounts.length, 61, 'accounts.json must hold the 61 definitive accounts');
+assert.equal(realAccounts.length, 62, 'accounts.json must hold 62 accounts (61 real + 1 test)');
 
 const seenUsers = new Set();
 const validRoles = new Set(['staff', 'participante']);
@@ -173,8 +177,21 @@ for (const acc of realAccounts) {
 }
 
 assert.equal(staffCount, 11, 'Expected 11 staff accounts');
-assert.equal(participantCount, 50, 'Expected 50 participante accounts');
-assert.deepEqual(factionCounts, { Lumoni: 36, Fireflies: 19, Lostwings: 6 });
+assert.equal(participantCount, 51, 'Expected 51 participante accounts (50 real + 1 test)');
+assert.deepEqual(factionCounts, { Lumoni: 36, Fireflies: 19, Lostwings: 7 });
+
+const excludedFromTickets = realAccounts.filter((a) => a.excludeFromTickets === true);
+assert.equal(excludedFromTickets.length, 1, 'Expected exactly 1 account with excludeFromTickets: true');
+assert.equal(
+  realAccounts.filter((a) => a.excludeFromTickets !== true).length,
+  61,
+  'Expected 61 real accounts eligible for tickets',
+);
+assert.equal(
+  realAccounts.filter((a) => a.faccion === 'Lostwings' && a.excludeFromTickets !== true).length,
+  6,
+  'Expected 6 Lostwings accounts eligible for tickets',
+);
 for (const retiredUser of [
   'staffelaris2032',
   'pruebapiloto2032',
@@ -193,10 +210,22 @@ const firefliesAcc = realAccounts.find((a) => a.usuario === 'FirefliesAlbedo2032
 const lostwingsAcc = realAccounts.find((a) => a.usuario === 'LostwingsAlyosha2032');
 const xipeAcc = realAccounts.find((a) => a.usuario === 'LumoniXipe2032');
 const sigewinneAcc = realAccounts.find((a) => a.usuario === 'LumoniSigewinne2032');
+const gamingAcc = realAccounts.find((a) => a.usuario === 'FirefliesGamingStaffElaris2032');
+const testPartAcc = realAccounts.find((a) => a.usuario === 'LostwingsPruebas2032');
 assert.ok(realStaffAcc && realStaffAcc.rol === 'staff' && realStaffAcc.faccion === 'Lumoni');
 assert.ok(realPartAcc && realPartAcc.rol === 'participante' && realPartAcc.faccion === 'Lumoni');
 assert.ok(firefliesAcc && firefliesAcc.rol === 'participante' && firefliesAcc.faccion === 'Fireflies');
 assert.ok(lostwingsAcc && lostwingsAcc.rol === 'participante' && lostwingsAcc.faccion === 'Lostwings');
+assert.ok(gamingAcc && gamingAcc.avatar === '/assets/retratos/Gaming_PFP.webp');
+assert.ok(
+  testPartAcc &&
+    testPartAcc.nombreVisible === 'Pruebas' &&
+    testPartAcc.rol === 'participante' &&
+    testPartAcc.faccion === 'Lostwings' &&
+    testPartAcc.avatar === gamingAcc.avatar &&
+    testPartAcc.excludeFromTickets === true,
+  'LostwingsPruebas2032 must match participante test account spec and share Gaming avatar',
+);
 assert.ok(
   xipeAcc &&
     xipeAcc.nombreVisible === 'Xipe' &&
@@ -219,12 +248,20 @@ for (const endpointFile of [
   'api/auth/check.js',
   'api/auth/login.js',
   'api/login.js',
+  'api/logs/akasha-chat.js',
+  'api/logs/boletin-code.js',
+  'api/logs/archivo-11.js',
   'api/staff/accounts-status.js',
   'api/staff/reset-password.js',
   'api/staff/tickets.js',
   'api/tickets/index.js',
+  'server/data/akasha_chat.json',
+  'server/data/archivo_11_meta.json',
+  'server/data/archivo_11_chat.json',
   'server/lib/passwordStore.js',
   'server/lib/ticketStore.js',
+  'public/registro-akasha/index.html',
+  'public/archivo-11/index.html',
 ]) {
   assert.ok(fs.existsSync(endpointFile), `Missing required server/API file: ${endpointFile}`);
 }
@@ -399,6 +436,92 @@ for (const removed of [
 }
 const vercelCfg = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
 assert.equal(vercelCfg.outputDirectory, 'dist');
+assert.ok(
+  Array.isArray(vercelCfg.rewrites) &&
+    vercelCfg.rewrites.some(
+      (r) => r.source === '/registro-akasha' && r.destination === '/registro-akasha/index.html',
+    ) &&
+    vercelCfg.rewrites.some(
+      (r) => r.source === '/archivo-11' && r.destination === '/archivo-11/index.html',
+    ),
+  'vercel.json must rewrite /registro-akasha and /archivo-11 to their index.html files',
+);
+for (const rw of vercelCfg.rewrites || []) {
+  assert.equal(
+    /^\/(api|assets)|\(\.\*\)|\*/.test(rw.source),
+    false,
+    `vercel.json rewrite must not intercept /api/* or /assets/*: ${rw.source}`,
+  );
+}
+const secretFilesForbiddenInDist = new Set([
+  'akasha_chat.json',
+  'archivo_11_meta.json',
+  'archivo_11_chat.json',
+]);
+const secretBinaryPrefix = '01001011 01100101 01110010';
+const archivo11DialogueSpoilerRe =
+  /sermón de tres párrafos|pequeño grinch oficial|jodiendo el inventario|No me importa el pizarrón|Última sincronización:\s*14\/12\/2032 02:04/i;
+for (const checkDir of ['src', 'public', 'dist']) {
+  if (!fs.existsSync(checkDir)) continue;
+  for (const entry of fs.readdirSync(checkDir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const full = path.join(entry.parentPath || entry.path, entry.name);
+    if (checkDir === 'dist') {
+      assert.equal(
+        secretFilesForbiddenInDist.has(entry.name),
+        false,
+        `Private server data file must never be packaged inside dist/: ${entry.name}`,
+      );
+    }
+    if (/\.(html|js|css|json)$/i.test(entry.name)) {
+      const content = fs.readFileSync(full, 'utf8');
+      assert.equal(
+        content.includes(secretBinaryPrefix),
+        false,
+        `Literal Archivo 11 binary must not exist in ${full}`,
+      );
+      assert.equal(
+        /BLADE\s*\?/i.test(content),
+        false,
+        `Secret key "BLADE ?" must not exist in ${full}`,
+      );
+      assert.equal(
+        archivo11DialogueSpoilerRe.test(content),
+        false,
+        `Archivo 11 dialogue spoiler must not exist in ${full}`,
+      );
+    }
+  }
+}
+const publicArchivo11Src = fs.readFileSync('public/archivo-11/index.html', 'utf8');
+assert.equal(/innerHTML/i.test(publicArchivo11Src), false, 'public/archivo-11/index.html must not use innerHTML');
+assert.equal(
+  /Registro provisional|PENDIENTE/i.test(publicArchivo11Src),
+  false,
+  'public/archivo-11/index.html must not contain provisional/pending banner text',
+);
+assert.ok(publicArchivo11Src.includes('chat.systemFooter'), 'public/archivo-11/index.html must render chat.systemFooter');
+if (fs.existsSync('dist')) {
+  const distChatHtml = path.join('dist', 'registro-akasha', 'index.html');
+  if (fs.existsSync(distChatHtml)) {
+    const distChatSrc = fs.readFileSync(distChatHtml, 'utf8');
+    assert.equal(
+      /te vas a quedar pelón|Gerencia · \/Wrio's 2032|StaffElaris2032/i.test(distChatSrc),
+      false,
+      'dist/registro-akasha/index.html must not contain static chat spoilers or login usernames',
+    );
+    assert.ok(distChatSrc.includes('/archivo-11'), 'registro-akasha must discretely link to /archivo-11');
+  }
+  const distArchivo11Html = path.join('dist', 'archivo-11', 'index.html');
+  if (fs.existsSync(distArchivo11Html)) {
+    const distArchivo11Src = fs.readFileSync(distArchivo11Html, 'utf8');
+    assert.equal(
+      /Blade|StaffElaris2032|01001011|Registro provisional|PENDIENTE/i.test(distArchivo11Src),
+      false,
+      'dist/archivo-11/index.html must not contain Blade spoilers, binary, provisional banners, or usernames',
+    );
+  }
+}
 
 // 6. Preserve 0.png & 1.png EXIF chunks, verify evidences, avatars, and subphases content
 const png0 = fs.readFileSync('public/assets/evidencias/0.png');
@@ -426,7 +549,7 @@ for (const acc of realAccounts) {
     assignedAvatars += 1;
   }
 }
-assert.equal(assignedAvatars, 61, 'Expected all 61 accounts linked to profile .webp files');
+assert.equal(assignedAvatars, 62, 'Expected all 62 accounts linked to profile .webp files');
 
 const realSubphases = readServerData('subphases.json').subphases;
 const allBoletin = realSubphases.flatMap((sp) => sp.boletin || []);
@@ -481,6 +604,7 @@ for (const asset of [
 // 6b. Login single-emblem sequence, staff-only archive box, faction themes, and 5 uniform tab colors
 const accesoSrc = fs.readFileSync('src/views/acceso/acceso.js', 'utf8');
 assert.equal((accesoSrc.match(/emblema-akasha\.webp/g) || []).length, 1, 'Acceso must render a single clean emblem');
+assert.equal(accesoSrc.includes('/registro-akasha'), false, 'Login view must NOT link to /registro-akasha');
 assert.equal(accesoSrc.includes('emblem-medallion'), false, 'Second medallion emblem must stay removed');
 assert.equal(accesoSrc.includes('placeholder'), false, 'Login input must have no placeholder');
 assert.ok(accesoSrc.includes('Bienvenido a...'));
@@ -498,6 +622,15 @@ for (const label of [
 }
 
 const cuadernoSrc = fs.readFileSync('src/views/cuaderno/cuaderno.js', 'utf8');
+assert.ok(
+  cuadernoSrc.includes('href="/registro-akasha"') && cuadernoSrc.includes('class="binder-emblem-link"'),
+  'Cuaderno emblem must discreetly link to /registro-akasha',
+);
+assert.equal(
+  /<a[^>]*href="\/registro-akasha"[^>]*title=/i.test(cuadernoSrc),
+  false,
+  'Hidden emblem link must not expose a title tooltip',
+);
 assert.ok(
   cuadernoSrc.includes('function renderStaffArchiveBoxHtml(user, caseState)') &&
     cuadernoSrc.includes("if (user.rol !== 'staff') return '';"),
@@ -596,7 +729,7 @@ try {
   else delete globalThis.localStorage;
 }
 
-// 8. End-to-end serverless flow using the real 61-account roster & staged subphases in os.tmpdir()
+// 8. End-to-end serverless flow using the 62-account roster (61 real + 1 test) & staged subphases in os.tmpdir()
 const tmpDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'akasha-verify-'));
 try {
   const futureSubphaseIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
@@ -614,6 +747,9 @@ try {
   });
   fs.writeFileSync(path.join(tmpDataDir, 'subphases.json'), JSON.stringify(baseSubphases));
   fs.copyFileSync('server/data/accounts.json', path.join(tmpDataDir, 'accounts.json'));
+  fs.copyFileSync('server/data/akasha_chat.json', path.join(tmpDataDir, 'akasha_chat.json'));
+  fs.copyFileSync('server/data/archivo_11_meta.json', path.join(tmpDataDir, 'archivo_11_meta.json'));
+  fs.copyFileSync('server/data/archivo_11_chat.json', path.join(tmpDataDir, 'archivo_11_chat.json'));
 
   process.env.AKASHA_DATA_DIR = tmpDataDir;
 
@@ -668,6 +804,13 @@ try {
   // Unauthenticated endpoints fail closed
   assert.equal((await callHandler(sessionHandler)).status, 401);
   assert.equal((await callHandler(stateHandler)).status, 401);
+  assert.equal((await callHandler(akashaChatHandler)).status, 401);
+  assert.equal((await callHandler(boletinCodeHandler)).status, 401);
+  assert.equal((await callHandler(archivo11Handler)).status, 401);
+  assert.equal(
+    (await callHandler(archivo11Handler, { method: 'POST', body: { key: 'BLADE ?' } })).status,
+    401,
+  );
   assert.equal((await callHandler(staffInspectHandler)).status, 401);
   assert.equal((await callHandler(accountsStatusHandler)).status, 401);
   assert.equal((await callHandler(staffTicketsHandler)).status, 401);
@@ -730,7 +873,25 @@ try {
   assert.equal(blockedPartState.status, 403);
   assert.equal(blockedPartState.json.openAt, SYSTEM_OPEN_AT);
   assert.equal((await callHandler(ticketsHandler)).status, 403);
+  assert.equal((await callHandler(akashaChatHandler)).status, 403);
+  assert.equal((await callHandler(boletinCodeHandler)).status, 403);
+  assert.equal((await callHandler(archivo11Handler)).status, 403);
   jar.clear();
+
+  // Test participant account (LostwingsPruebas2032) must also be blocked before opening (no staff privileges)
+  assert.equal(
+    (await callHandler(checkHandler, { method: 'POST', body: { usuario: 'LostwingsPruebas2032' } })).status,
+    403,
+  );
+  assert.equal(
+    (
+      await callHandler(loginHandler, {
+        method: 'POST',
+        body: { usuario: 'LostwingsPruebas2032', password: 'Password123', confirmPassword: 'Password123' },
+      })
+    ).status,
+    403,
+  );
 
   // Real staff (LumoniWriothesleyStaffElaris2032) before opening -> check, validate, register, then login
   const staffCheckBefore = await callHandler(checkHandler, {
@@ -808,10 +969,10 @@ try {
   assert.equal(inspectRes.json.subphases.length, 3);
   assert.equal(inspectRes.json.subphases[2].isFutureByCalendar, true);
 
-  // Staff password status endpoint lists all 61 accounts accurately
+  // Staff password status endpoint lists all 62 accounts accurately (including LostwingsPruebas2032 tagged for staff)
   const staffStatusRes = await callHandler(accountsStatusHandler);
   assert.equal(staffStatusRes.status, 200);
-  assert.equal(staffStatusRes.json.total, 61);
+  assert.equal(staffStatusRes.json.total, 62);
   assert.equal(staffStatusRes.json.claimedCount, 1);
   assert.equal(
     staffStatusRes.json.accounts.find((a) => a.usuario === 'LumoniWriothesleyStaffElaris2032')?.hasPassword,
@@ -820,6 +981,15 @@ try {
   assert.equal(
     staffStatusRes.json.accounts.find((a) => a.usuario === 'LumoniAglaea2032')?.hasPassword,
     false,
+  );
+  const testStatusEntry = staffStatusRes.json.accounts.find((a) => a.usuario === 'LostwingsPruebas2032');
+  assert.ok(
+    testStatusEntry &&
+      testStatusEntry.rol === 'participante' &&
+      testStatusEntry.faccion === 'Lostwings' &&
+      testStatusEntry.hasPassword === false &&
+      testStatusEntry.excludeFromTickets === true,
+    'Staff password control must list LostwingsPruebas2032 with excludeFromTickets: true',
   );
 
   assert.equal((await callHandler(logoutHandler, { method: 'POST' })).status, 200);
@@ -868,6 +1038,168 @@ try {
   const sessPart = await callHandler(sessionHandler);
   assert.equal(sessPart.status, 200);
   assert.equal(sessPart.json.user.usuario, 'LumoniAglaea2032');
+
+  // Protected hidden chat endpoint: 10 visible staff members (Blade hidden) with displayCount: 11, 26 messages, italic "verity" without literal underscores, no *Elaris2032 leaked
+  const chatRes = await callHandler(akashaChatHandler);
+  assert.equal(chatRes.status, 200);
+  assert.equal(chatRes.json.group.title, "Gerencia · /Wrio's 2032");
+  assert.equal(chatRes.json.group.date, '14 de diciembre de 2032');
+  assert.equal(chatRes.json.group.displayCount, 11, 'Chat group displayCount must remain 11');
+  assert.equal(chatRes.json.group.members.length, 10, 'Chat group must list 10 visible staff members (excluding Blade)');
+  assert.equal(
+    chatRes.json.group.members.some((m) => m.nombre === 'Blade'),
+    false,
+    'Blade must be excluded from /api/logs/akasha-chat group.members',
+  );
+  assert.equal(
+    /\bBlade\b/i.test(chatRes.text),
+    false,
+    'Blade must not appear anywhere in /api/logs/akasha-chat payload',
+  );
+  assert.equal(chatRes.json.messages.length, 26, 'Chat must return all 26 messages');
+  assert.equal(
+    /Elaris2032/i.test(chatRes.text),
+    false,
+    'Chat API payload must never leak login usernames (*Elaris2032)',
+  );
+  for (const member of chatRes.json.group.members) {
+    assert.equal('usuario' in member, false, 'Group member must not expose usuario');
+    assert.match(member.avatar, /^\/assets\/retratos\/[A-Za-z0-9_]+\.webp$/);
+  }
+  const msg5 = chatRes.json.messages[4];
+  assert.equal(msg5.sender, 'Wriothesley');
+  assert.equal(msg5.color, '#7fb3c8');
+  assert.ok(
+    msg5.parts.some((p) => p.type === 'em' && p.text === 'verity'),
+    'Message 5 must render verity as structured italic part',
+  );
+  assert.equal(
+    JSON.stringify(msg5.parts).includes('_verity_'),
+    false,
+    'Message 5 must not contain literal underscores around verity',
+  );
+  const msg18 = chatRes.json.messages[17];
+  assert.ok(
+    msg18.parts.some(
+      (p) =>
+        p.type === 'strong' &&
+        p.text === 'la quiero encendida y vigilando cada maldito inicio de sesión que caiga ahí.',
+    ),
+    'Message 18 must keep bold emphasis part',
+  );
+  for (const m of chatRes.json.messages) {
+    assert.match(m.avatar, /^\/assets\/retratos\/[A-Za-z0-9_]+\.webp$/, `Missing sender avatar for ${m.sender}`);
+    for (const r of m.reactions) {
+      assert.equal(r.count, r.users.length);
+      for (const u of r.users) {
+        assert.match(u.avatar, /^\/assets\/retratos\/[A-Za-z0-9_]+\.webp$/, `Missing reactor avatar for ${u.nombre}`);
+      }
+    }
+  }
+  assert.equal(chatRes.json.systemAlert.text, '⚠ Terminal Akasha · Nuevo inicio de sesión registrado.');
+  assert.equal(chatRes.json.systemAlert.area, 'Lumoni');
+  assert.ok(!Number.isNaN(Date.parse(chatRes.json.systemAlert.timestamp)));
+
+  // Hidden Boletin 5-click code endpoint: returns binary + modalMessage, never expectedKey
+  const boletinCodeRes = await callHandler(boletinCodeHandler);
+  assert.equal(boletinCodeRes.status, 200);
+  assert.equal(
+    boletinCodeRes.json.message,
+    'Código de acceso. ¿Tal vez te sea útil para la conversación?',
+  );
+  assert.equal(
+    boletinCodeRes.json.code,
+    '01001011 01100101 01110010 01010110 01001100 01011001 01001111 01100001 01001010 01110001 00111101 00111101',
+  );
+  assert.equal(
+    /BLADE|expectedKey/i.test(boletinCodeRes.text),
+    false,
+    '/api/logs/boletin-code must never leak expectedKey or BLADE ?',
+  );
+
+  // Hidden Archivo 11 endpoint: locked before key, rejects wrong key with 403, unlocks with "BLADE ?" & sets akasha_archivo11 cookie
+  const archivo11Locked = await callHandler(archivo11Handler);
+  assert.equal(archivo11Locked.status, 200);
+  assert.deepEqual(archivo11Locked.json, { locked: true });
+  assert.equal(
+    /Blade|PENDIENTE|pizarrón|grinch/i.test(archivo11Locked.text),
+    false,
+    'Locked /api/logs/archivo-11 must not leak Blade or messages',
+  );
+
+  const archivo11Wrong = await callHandler(archivo11Handler, {
+    method: 'POST',
+    body: { key: 'CLAVE INCORRECTA' },
+  });
+  assert.equal(archivo11Wrong.status, 403);
+  assert.equal(archivo11Wrong.json.error, 'Código incorrecto.');
+  assert.equal(/Blade/i.test(archivo11Wrong.text), false, 'Wrong-key response must not hint at Blade');
+  assert.equal(jar.has('akasha_archivo11'), false);
+
+  const archivo11Unlock = await callHandler(archivo11Handler, {
+    method: 'POST',
+    body: { key: '  blade ? ' },
+  });
+  assert.equal(archivo11Unlock.status, 200);
+  assert.equal(archivo11Unlock.json.ok, true);
+  assert.equal(archivo11Unlock.json.locked, false);
+  assert.equal(jar.has('akasha_archivo11'), true, 'Valid key must set HttpOnly akasha_archivo11 cookie');
+  assert.match(archivo11Unlock.setCookies[0] || '', /akasha_archivo11=.*HttpOnly/);
+  assert.match(archivo11Unlock.setCookies[0] || '', /Max-Age=1209600/);
+  assert.equal(archivo11Unlock.json.chat.contact.nombre, 'Blade');
+  assert.equal(archivo11Unlock.json.chat.contact.avatar, '/assets/retratos/Blade_PFP.webp');
+  assert.equal(archivo11Unlock.json.chat.date, '14 de diciembre de 2032');
+  assert.equal(
+    archivo11Unlock.json.chat.systemFooter,
+    'Archivo cifrado · Última sincronización: 14/12/2032 02:04',
+  );
+  assert.equal(archivo11Unlock.json.chat.messages.length, 20, 'Archivo 11 must return all 20 definitive messages');
+  assert.equal(/\[PENDIENTE\]/i.test(archivo11Unlock.text), false, 'Archivo 11 must not contain [PENDIENTE]');
+  assert.equal(/Elaris2032/i.test(archivo11Unlock.text), false, 'Archivo 11 payload must never leak login usernames');
+  for (const m of archivo11Unlock.json.chat.messages) {
+    assert.match(m.avatar, /^\/assets\/retratos\/[A-Za-z0-9_]+\.webp$/, `Missing sender avatar for ${m.sender}`);
+    if (m.sender === 'Wriothesley') {
+      assert.equal(m.color, '#7fb3c8');
+      assert.equal(m.side, 'right');
+      assert.equal(m.avatar, '/assets/retratos/Wriothesley_PFP.webp');
+    } else {
+      assert.equal(m.sender, 'Blade');
+      assert.equal(m.color, '#c44d58');
+      assert.equal(m.side, 'left');
+      assert.equal(m.avatar, '/assets/retratos/Blade_PFP.webp');
+    }
+    assert.ok(Array.isArray(m.parts) && m.parts.length > 0);
+  }
+  assert.equal(archivo11Unlock.json.chat.messages[0].time, '01:40');
+  assert.equal(archivo11Unlock.json.chat.messages[0].sender, 'Wriothesley');
+  assert.equal(
+    archivo11Unlock.json.chat.messages[0].parts[0].text,
+    'te saqué de la lista visible del grupo antes de que el doctor empezara con otro sermón de tres párrafos',
+  );
+  assert.equal(archivo11Unlock.json.chat.messages[19].time, '02:04');
+  assert.equal(archivo11Unlock.json.chat.messages[19].sender, 'Blade');
+  assert.equal(archivo11Unlock.json.chat.messages[19].parts[0].text, 'No me importa el pizarrón.');
+
+  // Subsequent GET with akasha_archivo11 cookie remains unlocked; spaceless "blade?" is also accepted
+  const archivo11UnlockedGet = await callHandler(archivo11Handler);
+  assert.equal(archivo11UnlockedGet.status, 200);
+  assert.equal(archivo11UnlockedGet.json.locked, false);
+  assert.equal(archivo11UnlockedGet.json.chat.contact.nombre, 'Blade');
+  assert.equal(archivo11UnlockedGet.json.chat.messages.length, 20);
+  assert.equal(archivo11UnlockedGet.json.chat.date, '14 de diciembre de 2032');
+  assert.equal(
+    archivo11UnlockedGet.json.chat.systemFooter,
+    'Archivo cifrado · Última sincronización: 14/12/2032 02:04',
+  );
+
+  jar.delete('akasha_archivo11');
+  const archivo11CompactUnlock = await callHandler(archivo11Handler, {
+    method: 'POST',
+    body: { key: 'blade?' },
+  });
+  assert.equal(archivo11CompactUnlock.status, 200);
+  assert.equal(archivo11CompactUnlock.json.locked, false);
+  jar.delete('akasha_archivo11');
 
   // Participant automatically gets subfase-1 (null releaseAt) & subfase-2 (past releaseAt), NOT subfase-3 (future)
   const stPart = await callHandler(stateHandler, {
@@ -922,15 +1254,29 @@ try {
     403,
   );
 
-  // Participant tickets flow: candidates exclude self, include Blade inside Lumoni, no usernames leaked
+  // Participant tickets flow: candidates exclude self & excludeFromTickets accounts, include Blade inside Lumoni, no usernames leaked
   const myTicketsInitial = await callHandler(ticketsHandler);
   assert.equal(myTicketsInitial.status, 200);
   assert.equal(myTicketsInitial.json.tickets.length, 0);
-  assert.equal(myTicketsInitial.json.candidates.length, 60, 'Candidates must list all 60 other accounts');
+  assert.equal(
+    myTicketsInitial.json.candidates.length,
+    60,
+    'Real user candidates must list the 60 other real accounts (excluding self and excludeFromTickets)',
+  );
   assert.equal(
     myTicketsInitial.json.candidates.some((c) => c.nombreVisible === 'Aglaea'),
     false,
     'Candidates must exclude the logged-in user',
+  );
+  assert.equal(
+    myTicketsInitial.json.candidates.some((c) => c.nombreVisible === 'Pruebas'),
+    false,
+    'Candidates must exclude accounts with excludeFromTickets: true',
+  );
+  assert.equal(
+    myTicketsInitial.json.candidates.filter((c) => c.faccion === 'Lostwings').length,
+    6,
+    'Lostwings picker must show only the 6 real Lostwings accounts',
   );
   const bladeCandidate = myTicketsInitial.json.candidates.find((c) => c.nombreVisible === 'Blade');
   assert.ok(bladeCandidate && bladeCandidate.faccion === 'Lumoni', 'Blade must appear inside Lumoni');
@@ -940,12 +1286,30 @@ try {
     'Candidates payload must not expose full login usernames',
   );
 
-  // Ticket validation: self-report, unknown suspect, motivo < 10 or > 600 chars
+  // Ticket validation: self-report, excluded test account (by usuario or nombreVisible), unknown suspect, motivo < 10 or > 600 chars
   assert.equal(
     (
       await callHandler(ticketsHandler, {
         method: 'POST',
         body: { sospechoso: 'LumoniAglaea2032', motivo: 'No debería poder reportarme a mí misma.' },
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await callHandler(ticketsHandler, {
+        method: 'POST',
+        body: { sospechoso: 'LostwingsPruebas2032', motivo: 'Intento manual contra cuenta de pruebas por usuario.' },
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await callHandler(ticketsHandler, {
+        method: 'POST',
+        body: { sospechoso: 'Pruebas', motivo: 'Intento manual contra cuenta de pruebas por nombre visible.' },
       })
     ).status,
     400,
@@ -1068,11 +1432,131 @@ try {
     assert.equal(res.json.user.faccion, faccion);
   }
 
+  // Verify LostwingsPruebas2032: full participante UI/API view (no staff privileges), receives 61 real candidates
+  const testAccLogin = await callHandler(loginHandler, {
+    method: 'POST',
+    body: { usuario: 'LostwingsPruebas2032', password: 'PruebasClave2032!', confirmPassword: 'PruebasClave2032!' },
+  });
+  assert.equal(testAccLogin.status, 200);
+  assert.equal(testAccLogin.json.user.rol, 'participante');
+  assert.equal(testAccLogin.json.user.faccion, 'Lostwings');
+  assert.equal(testAccLogin.json.user.nombreVisible, 'Pruebas');
+  assert.equal(testAccLogin.json.user.avatar, '/assets/retratos/Gaming_PFP.webp');
+
+  const testAccState = await callHandler(stateHandler, {
+    url: '/api/case/state?rol=staff',
+    headers: { 'x-role': 'staff' },
+  });
+  assert.equal(testAccState.status, 200);
+  assert.equal('staffAheadSubphases' in testAccState.json, false, 'Test account must not receive staff metadata');
+  assert.equal(
+    testAccState.json.evidencias.some((e) => e.id === 'ev-pase-salida' || e.hidden === true),
+    false,
+    'Hidden evidences must remain hidden for LostwingsPruebas2032',
+  );
+  assert.equal(
+    (await callHandler(staffInspectHandler, { headers: { 'x-role': 'staff' } })).status,
+    403,
+  );
+  assert.equal(
+    (await callHandler(accountsStatusHandler, { headers: { 'x-role': 'staff' } })).status,
+    403,
+  );
+  assert.equal(
+    (
+      await callHandler(resetPasswordHandler, {
+        method: 'POST',
+        body: { usuario: 'LumoniAglaea2032' },
+        headers: { 'x-role': 'staff' },
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (await callHandler(staffTicketsHandler, { headers: { 'x-role': 'staff' } })).status,
+    403,
+  );
+
+  const testAccTickets = await callHandler(ticketsHandler);
+  assert.equal(testAccTickets.status, 200);
+  assert.equal(
+    testAccTickets.json.candidates.length,
+    61,
+    'LostwingsPruebas2032 must receive all 61 real accounts as ticket candidates',
+  );
+  assert.equal(
+    testAccTickets.json.candidates.some((c) => c.nombreVisible === 'Pruebas'),
+    false,
+    'LostwingsPruebas2032 must not appear in its own candidates list',
+  );
+  assert.equal(
+    testAccTickets.json.candidates.filter((c) => c.faccion === 'Lostwings').length,
+    6,
+    'LostwingsPruebas2032 must see the 6 real Lostwings accounts in the picker',
+  );
+  assert.equal(
+    (
+      await callHandler(ticketsHandler, {
+        method: 'POST',
+        body: { sospechoso: 'LostwingsPruebas2032', motivo: 'No debería poder reportar la cuenta de pruebas.' },
+      })
+    ).status,
+    400,
+  );
+
   assert.equal((await callHandler(logoutHandler, { method: 'POST' })).status, 200);
   assert.equal((await callHandler(sessionHandler)).status, 401);
 
+  // 9. Verify server/dev.js routes /registro-akasha cleanly while keeping /api/* and /assets/* intact
+  const devSrv = createDevServer();
+  await new Promise((resolve) => devSrv.listen(0, '127.0.0.1', resolve));
+  try {
+    const { port: devPort } = devSrv.address();
+    const base = `http://127.0.0.1:${devPort}`;
+
+    const chatPageRes = await fetch(`${base}/registro-akasha`);
+    assert.equal(chatPageRes.status, 200);
+    assert.match(chatPageRes.headers.get('content-type') || '', /text\/html/);
+    const chatPageHtml = await chatPageRes.text();
+    assert.ok(chatPageHtml.includes('/api/logs/akasha-chat'));
+    assert.equal(/te vas a quedar pelón|Elaris2032/i.test(chatPageHtml), false);
+
+    const chatPageSlashRes = await fetch(`${base}/registro-akasha/`);
+    assert.equal(chatPageSlashRes.status, 200);
+
+    const archivo11PageRes = await fetch(`${base}/archivo-11`);
+    assert.equal(archivo11PageRes.status, 200);
+    assert.match(archivo11PageRes.headers.get('content-type') || '', /text\/html/);
+    const archivo11Html = await archivo11PageRes.text();
+    assert.ok(archivo11Html.includes('/api/logs/archivo-11'));
+    assert.equal(/Blade|01001011|Elaris2032/i.test(archivo11Html), false);
+
+    const archivo11SlashRes = await fetch(`${base}/archivo-11/`);
+    assert.equal(archivo11SlashRes.status, 200);
+
+    const unauthApiRes = await fetch(`${base}/api/logs/akasha-chat`);
+    assert.equal(unauthApiRes.status, 401);
+
+    const unauthBoletinCodeRes = await fetch(`${base}/api/logs/boletin-code`);
+    assert.equal(unauthBoletinCodeRes.status, 401);
+
+    const unauthArchivo11Res = await fetch(`${base}/api/logs/archivo-11`);
+    assert.equal(unauthArchivo11Res.status, 401);
+
+    const assetRes = await fetch(`${base}/assets/retratos/Wriothesley_PFP.webp`);
+    assert.equal(assetRes.status, 200);
+    assert.match(assetRes.headers.get('content-type') || '', /image\/webp/);
+
+    const blockedServerData = await fetch(`${base}/server/data/akasha_chat.json`);
+    assert.equal(blockedServerData.status, 404);
+    assert.equal((await fetch(`${base}/server/data/archivo_11_meta.json`)).status, 404);
+    assert.equal((await fetch(`${base}/server/data/archivo_11_chat.json`)).status, 404);
+  } finally {
+    await new Promise((resolve) => devSrv.close(resolve));
+  }
+
   console.log(
-    'ALL CHECKS PASSED: decoders, scrypt password store (local + GAS contract), 2-step login & staff reset endpoints, investigation tickets (local + GAS contract + staff inbox), 14-day sessions, 61-account roster (11 staff / 50 participante), scheduled opening gate (2026-12-16T10:00:00Z), automatic releaseAt, staff preview, faction themes, profile storage, EXIF, and cleanup.',
+    'ALL CHECKS PASSED: decoders, scrypt password store (local + GAS contract), 2-step login & staff reset endpoints, investigation tickets (local + GAS contract + staff inbox + excludeFromTickets), 14-day sessions, 62-account roster (11 staff / 51 participante; 61 real + 1 test), scheduled opening gate (2026-12-16T10:00:00Z), automatic releaseAt, staff preview, hidden /registro-akasha chat & protected API, faction themes, profile storage, EXIF, and cleanup.',
   );
 } finally {
   delete process.env.AKASHA_DATA_DIR;

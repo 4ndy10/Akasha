@@ -49,6 +49,9 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
   let ticketMotivoDraft = '';
   let ticketSubmitFeedback = { text: '', isError: false };
   let openFactionPickers = new Set();
+  let boletinClickCount = 0;
+  let boletinLastClickAt = 0;
+  let boletinCodeLoading = false;
 
   function persistLocal() {
     saveLocalProgress(user.usuario, localState);
@@ -102,14 +105,20 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
                   </div>
                   <div class="profile-meta">
                     <div class="binder-brand">
-                      <img
-                        src="/assets/texturas/emblema-akasha.webp"
-                        alt=""
-                        width="30"
-                        height="30"
-                        class="binder-emblem"
-                        aria-hidden="true"
-                      />
+                      <a
+                        href="/registro-akasha"
+                        class="binder-emblem-link"
+                        aria-label="Terminal Akasha"
+                      >
+                        <img
+                          src="/assets/texturas/emblema-akasha.webp"
+                          alt=""
+                          width="30"
+                          height="30"
+                          class="binder-emblem"
+                          aria-hidden="true"
+                        />
+                      </a>
                       <h1 class="binder-title">Terminal Akasha</h1>
                     </div>
                     <p class="faction-badge">${escapeHtml(user.faccion)}</p>
@@ -737,7 +746,33 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
 
     root.querySelectorAll('[data-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        localState.activeTab = btn.dataset.tab;
+        const nextTab = btn.dataset.tab;
+        if (nextTab === 'boletin') {
+          const now = Date.now();
+          if (boletinLastClickAt && now - boletinLastClickAt > 3000) {
+            boletinClickCount = 0;
+          }
+          boletinClickCount += 1;
+          boletinLastClickAt = now;
+          if (boletinClickCount === 5) {
+            boletinClickCount = 0;
+            boletinLastClickAt = 0;
+            if (localState.activeTab !== 'boletin') {
+              localState.activeTab = 'boletin';
+              selectedItemId = null;
+              persistLocal();
+              render();
+            }
+            openBoletinCodeModal();
+            return;
+          }
+        } else {
+          boletinClickCount = 0;
+          boletinLastClickAt = 0;
+        }
+
+        if (localState.activeTab === nextTab) return;
+        localState.activeTab = nextTab;
         selectedItemId = null;
         persistLocal();
         render();
@@ -811,7 +846,7 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
               <div class="staff-password-info">
                 <strong translate="no">${escapeHtml(acc.nombreVisible)}</strong>
                 <span class="mono staff-password-user" translate="no">${escapeHtml(acc.usuario)}</span>
-                <span class="muted staff-password-meta">${escapeHtml(acc.faccion)}${acc.rol === 'staff' ? ' · staff' : ''}</span>
+                <span class="muted staff-password-meta">${escapeHtml(acc.faccion)}${acc.rol === 'staff' ? ' · staff' : ''}${acc.excludeFromTickets ? ' · <span class="password-status is-pending">Pruebas</span>' : ''}</span>
               </div>
               <div class="staff-password-actions">
                 <span class="password-status ${acc.hasPassword ? 'is-active' : 'is-pending'}">
@@ -1051,6 +1086,103 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
         bindIndexClicks();
       });
     });
+  }
+
+  async function openBoletinCodeModal() {
+    if (boletinCodeLoading || document.querySelector('[data-role="boletin-code-modal"]')) return;
+    boletinCodeLoading = true;
+    const res = await api.getBoletinCode();
+    boletinCodeLoading = false;
+    if (!res?.ok || !res.code) return;
+
+    const prevFocus = document.activeElement;
+    const backdrop = document.createElement('div');
+    backdrop.className = 'akasha-modal-backdrop';
+    backdrop.dataset.role = 'boletin-code-modal';
+
+    const card = document.createElement('div');
+    card.className = 'akasha-modal-card';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'boletin-code-title');
+
+    const title = document.createElement('h2');
+    title.id = 'boletin-code-title';
+    title.className = 'akasha-modal-title';
+    title.textContent = res.message || '';
+
+    const codeBlock = document.createElement('pre');
+    codeBlock.className = 'boletin-code-block';
+    codeBlock.tabIndex = 0;
+    codeBlock.textContent = res.code;
+
+    const actions = document.createElement('div');
+    actions.className = 'akasha-modal-actions';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn-secondary btn-compact';
+    copyBtn.textContent = 'Copiar código';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'btn-primary btn-compact';
+    closeBtn.textContent = 'Cerrar';
+
+    function closeModal() {
+      document.removeEventListener('keydown', onKeyDown);
+      backdrop.remove();
+      if (prevFocus && typeof prevFocus.focus === 'function') {
+        prevFocus.focus();
+      }
+    }
+
+    function onKeyDown(ev) {
+      if (ev.key === 'Escape') closeModal();
+    }
+
+    copyBtn.addEventListener('click', async () => {
+      let copied = false;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(res.code);
+          copied = true;
+        }
+      } catch {
+        copied = false;
+      }
+      if (!copied) {
+        const ta = document.createElement('textarea');
+        ta.value = res.code;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          copied = document.execCommand('copy');
+        } catch {
+          copied = false;
+        }
+        ta.remove();
+      }
+      copyBtn.textContent = copied ? 'Copiado' : 'No se pudo copiar';
+      window.setTimeout(() => {
+        if (document.body.contains(copyBtn)) copyBtn.textContent = 'Copiar código';
+      }, 1800);
+    });
+
+    closeBtn.addEventListener('click', closeModal);
+    backdrop.addEventListener('click', (ev) => {
+      if (ev.target === backdrop) closeModal();
+    });
+    document.addEventListener('keydown', onKeyDown);
+
+    actions.append(copyBtn, closeBtn);
+    card.append(title, codeBlock, actions);
+    backdrop.appendChild(card);
+    document.body.appendChild(backdrop);
+    closeBtn.focus();
   }
 
   render();

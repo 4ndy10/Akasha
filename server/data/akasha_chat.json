@@ -1,0 +1,280 @@
+{
+  "group": {
+    "title": "Gerencia · /Wrio's 2032",
+    "date": "14 de diciembre de 2032"
+  },
+  "senderColors": {
+    "Wriothesley": "#7fb3c8",
+    "Alhaitham": "#4fb89b",
+    "Dr. Ratio": "#a67ee8"
+  },
+  "messages": [
+    {
+      "id": "msg-01",
+      "time": "01:12",
+      "sender": "Wriothesley",
+      "parts": [
+        { "type": "mention", "text": "@Alhaitham" },
+        { "type": "text", "text": " " },
+        { "type": "mention", "text": "@Dr. Ratio" },
+        { "type": "br" },
+        { "type": "text", "text": "siguen despiertos o ya se rindieron con la vida?" }
+      ],
+      "reactions": []
+    },
+    {
+      "id": "msg-02",
+      "time": "01:12",
+      "sender": "Wriothesley",
+      "parts": [
+        { "type": "text", "text": "ocupo la Terminal Akasha lista. no mañana. hoy." }
+      ],
+      "reactions": [
+        { "emoji": "😩", "users": ["Gaming", "Phainon"] }
+      ]
+    },
+    {
+      "id": "msg-03",
+      "time": "01:14",
+      "sender": "Dr. Ratio",
+      "parts": [
+        { "type": "text", "text": "En primer lugar, es la una de la madrugada. En segundo lugar, ¿por qué demonios estás enviando órdenes de infraestructura en el grupo donde están todos los gerentes? La mitad ni abre esto y los demás lo tienen silenciado desde noviembre." }
+      ],
+      "reactions": []
+    },
+    {
+      "id": "msg-04",
+      "time": "01:14",
+      "sender": "Dr. Ratio",
+      "parts": [
+        { "type": "text", "text": "Pareciera que no les importa el taller, es un milagro que siga en pie a estas alturas de diciembre." }
+      ],
+      "reactions": [
+        { "emoji": "👀", "users": ["Skott", "Wanderer"] },
+        { "emoji": "💀", "users": ["Arataki Itto"] }
+      ]
+    },
+    {
+      "id": "msg-05",
+      "time": "01:15",
+      "sender": "Wriothesley",
+      "parts": [
+        { "type": "text", "text": "jajaja cálmate, " },
+        { "type": "em", "text": "verity" },
+        { "type": "text", "text": ", te vas a quedar pelón a este paso." }
+      ],
+      "reactions": [
+        { "emoji": "😂", "users": ["Arataki Itto", "Gaming", "Colombina"] },
+        { "emoji": "💢", "users": ["Dr. Ratio"] }
+      ]
+    },
+    {
+      "id": "msg-06",
+      "time": "01:15",
+      "sender": "Wriothesley",
+      "parts": [
+        { "type": "text", "text": "me vale madres si lo silenciaron, así luego no me chillan con que \"no me enteré\"" }
+      ],
+      "reactions": []
+    },
+    {
+      "id": "msg-07",
+      "time": "01:16",
+      "sender": "Wriothesley",
+      "parts": [
+        { "type": "text", "text": "bueno, menos choro y más chamba. ¿ya quedó el sistema o les subo el café de la cafetería en balde?" }
+      ],
+      "reactions": [
+        { "emoji": "☕", "users": ["Xavier"] }
+      ]
+    },
+    {
+      "id": "msg-08",
+      "time": "01:18",
+      "sender": "Alhaitham",
+      "parts": [
+        { "type": "text", "text": "Ya está compilada." }
+      ],
+      "reactions": []
+    },
+    {
+      "id": "msg-09",
+      "time": "01:18",
+      "sender": "Alhaitham",
+      "parts": [
+        { "type": "text", "text": "El problema es que mi turno terminó a las once y no pienso revisar nada más hasta que amanezca. No me pagan horas extra por atender crisis mal planeadas de nadie." }
+      ],
+      "reactions": [
+        { "emoji": "💯", "users": ["Wanderer"] }
+      ]
+    },
+    {
+      "id": "msg-10",
+      "time": "01:20",
+      "sender": "Dr. Ratio",
+      "parts": [
+        { "type": "text", "text": "¿Cómo que \"ya está compilada\"? Dejaste el panel de monitoreo hecho un desastre y sin una sola nota decente de qué hace cada bandera. No sé ni cómo tienes la desfachatez de llamarle a eso un trabajo terminado." }
+      ],
+      "reactions": []
+    },
+    {
+      "id": "msg-11",
+      "time": "01:21",
+      "sender": "Alhaitham",
+      "parts": [
+        { "type": "text", "text": "No está hecho un desastre. Está minimalista. Si hubieras leído el archivo de configuración en vez de escribir tres párrafos indignados, ya lo habrías entendido." }
+      ],
+      "reactions": []
+    },
+    {
+      "id": "msg-12",
+      "time": "01:21",
+      "sender": "Dr. Ratio",
+      "parts": [
+        { "type": "text", "text": "¡¿Disculpa?! ¿Me estás diciendo que YO no sé leer un archivo de configuración?!" }
+      ],
+      "reactions": [
+        { "emoji": "🍿", "users": ["Arataki Itto", "Colombina", "Skott"] }
+      ]
+    },
+    {
+      "id": "msg-13",
+      "time": "01:22",
+      "sender": "Alhaitham",
+      "parts": [
+        { "type": "text", "text": "No dije que no supieras. Dije que no lo leíste. Pero si te complica, mañana te lo explico con diagramas simples. O mejor se lo pido a alguien que tenga ganas de dar clases." }
+      ],
+      "reactions": []
+    },
+    {
+      "id": "msg-14",
+      "time": "01:22",
+      "sender": "Dr. Ratio",
+      "parts": [
+        { "type": "text", "text": "Increíble. Insufrible, vago y encima arrogante. No es mi culpa que tu único objetivo profesional sea hacer lo mínimo posible para irte a dormir sin que te molesten." }
+      ],
+      "reactions": []
+    },
+    {
+      "id": "msg-15",
+      "time": "01:23",
+      "sender": "Alhaitham",
+      "parts": [
+        { "type": "text", "text": "Correcto. Es exactamente mi objetivo. Y funciona bastante bien cuando no me etiquetan a la una." }
+      ],
+      "reactions": [
+        { "emoji": "👍", "users": ["Phainon", "Xavier"] }
+      ]
+    },
+    {
+      "id": "msg-16",
+      "time": "01:24",
+      "sender": "Wriothesley",
+      "parts": [
+        { "type": "text", "text": "JAJAJA ok ya, ya, sí se aman en secreto, luego se arreglan en el sótano" }
+      ],
+      "reactions": [
+        { "emoji": "🤨", "users": ["Skott", "Gaming"] },
+        { "emoji": "❤️", "users": ["Colombina"] }
+      ]
+    },
+    {
+      "id": "msg-17",
+      "time": "01:24",
+      "sender": "Wriothesley",
+      "parts": [
+        { "type": "text", "text": "pero escuchen bien porque solo lo voy a decir una vez: no me importa un carajo si se caen mal, si tienen sueño o si el doctor se va a quedar sin tiza de tanto regañar." }
+      ],
+      "reactions": []
+    },
+    {
+      "id": "msg-18",
+      "time": "01:25",
+      "sender": "Wriothesley",
+      "parts": [
+        { "type": "text", "text": "si les encargué la Terminal Akasha no fue para que el taller tenga una paginita bonita. " },
+        { "type": "strong", "text": "la quiero encendida y vigilando cada maldito inicio de sesión que caiga ahí." }
+      ],
+      "reactions": [
+        { "emoji": "🫡", "users": ["Phainon", "Gaming"] },
+        { "emoji": "😬", "users": ["Skott"] }
+      ]
+    },
+    {
+      "id": "msg-19",
+      "time": "01:25",
+      "sender": "Wriothesley",
+      "parts": [
+        { "type": "text", "text": "quien entre, a qué hora entra, qué cuenta abre. si ven un solo acceso raro, un intento fallido o a alguien metiéndose donde no le incumbe, me lo reportan directo a mi despacho. no lo comenten aquí." }
+      ],
+      "reactions": []
+    },
+    {
+      "id": "msg-20",
+      "time": "01:27",
+      "sender": "Alhaitham",
+      "parts": [
+        { "type": "text", "text": "El registro automático de accesos ya está activo. Cuando alguien inicia sesión, el sistema lo guarda solo." }
+      ],
+      "reactions": []
+    },
+    {
+      "id": "msg-21",
+      "time": "01:27",
+      "sender": "Alhaitham",
+      "parts": [
+        { "type": "text", "text": "Lo automaticé así justamente para no tener que hacer guardia ni hablar contigo cada cinco minutos. Así que técnicamente ambos ganamos." }
+      ],
+      "reactions": []
+    },
+    {
+      "id": "msg-22",
+      "time": "01:28",
+      "sender": "Dr. Ratio",
+      "parts": [
+        { "type": "text", "text": "Lo mínimo decente después de semejante desorden. Aun así, voy a auditar los registros yo mismo porque no confío en tu \"minimalismo\" cuando se trata de seguridad." }
+      ],
+      "reactions": []
+    },
+    {
+      "id": "msg-23",
+      "time": "01:29",
+      "sender": "Dr. Ratio",
+      "parts": [
+        { "type": "text", "text": "Y tú, Wriothesley: cuando decidas hacer bien tu trabajo y mandarnos especificaciones con más de doce horas de margen, me avisas." }
+      ],
+      "reactions": []
+    },
+    {
+      "id": "msg-24",
+      "time": "01:30",
+      "sender": "Wriothesley",
+      "parts": [
+        { "type": "text", "text": "con doce horas de margen pierdes el encanto, Veritas. así trabajas mejor, bajo presión 👌" }
+      ],
+      "reactions": [
+        { "emoji": "🙄", "users": ["Dr. Ratio", "Wanderer"] }
+      ]
+    },
+    {
+      "id": "msg-25",
+      "time": "01:30",
+      "sender": "Wriothesley",
+      "parts": [
+        { "type": "text", "text": "descansen lo que les quede de noche. y si alguno de ustedes se hace el gracioso tocando algo que no debe en la terminal… sí, también me voy a dar cuenta." }
+      ],
+      "reactions": []
+    },
+    {
+      "id": "msg-26",
+      "time": "01:31",
+      "sender": "Alhaitham",
+      "parts": [
+        { "type": "text", "text": "Buenas noches. Voy a silenciar este grupo." }
+      ],
+      "reactions": [
+        { "emoji": "🔇", "users": ["Xavier", "Wanderer", "Skott"] }
+      ]
+    }
+  ]
+}

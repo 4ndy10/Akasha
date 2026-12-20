@@ -5,5 +5,23 @@
     "api/**/*.js": {
       "includeFiles": "server/data/**"
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/registro-akasha",
+      "destination": "/registro-akasha/index.html"
+    },
+    {
+      "source": "/registro-akasha/",
+      "destination": "/registro-akasha/index.html"
+    },
+    {
+      "source": "/archivo-11",
+      "destination": "/archivo-11/index.html"
+    },
+    {
+      "source": "/archivo-11/",
+      "destination": "/archivo-11/index.html"
+    }
+  ]
 }

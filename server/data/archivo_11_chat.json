@@ -1,0 +1,232 @@
+{
+  "contact": "Blade",
+  "subtitle": "Chat privado · Archivo cifrado",
+  "date": "14 de diciembre de 2032",
+  "systemFooter": "Archivo cifrado · Última sincronización: 14/12/2032 02:04",
+  "senderColors": {
+    "Wriothesley": "#7fb3c8",
+    "Blade": "#c44d58"
+  },
+  "messages": [
+    {
+      "id": "a11-01",
+      "time": "01:40",
+      "sender": "Wriothesley",
+      "parts": [
+        {
+          "type": "text",
+          "text": "te saqué de la lista visible del grupo antes de que el doctor empezara con otro sermón de tres párrafos"
+        }
+      ]
+    },
+    {
+      "id": "a11-02",
+      "time": "01:40",
+      "sender": "Wriothesley",
+      "parts": [
+        {
+          "type": "text",
+          "text": "igual sigues contando arriba, así que si querías hacerte el fantasma hoy no te salió del todo bien"
+        }
+      ]
+    },
+    {
+      "id": "a11-03",
+      "time": "01:44",
+      "sender": "Blade",
+      "parts": [
+        {
+          "type": "text",
+          "text": "No tengo interés en explicarle nada a personas que no saben cerrar la boca."
+        }
+      ]
+    },
+    {
+      "id": "a11-04",
+      "time": "01:44",
+      "sender": "Blade",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Ya hay suficiente ruido en esa fábrica."
+        }
+      ]
+    },
+    {
+      "id": "a11-05",
+      "time": "01:45",
+      "sender": "Wriothesley",
+      "parts": [
+        {
+          "type": "text",
+          "text": "jajaja sí, cómo no. nuestro pequeño grinch oficial no soporta el espíritu navideño"
+        }
+      ]
+    },
+    {
+      "id": "a11-06",
+      "time": "01:45",
+      "sender": "Wriothesley",
+      "parts": [
+        {
+          "type": "text",
+          "text": "pero no te traje al taller para que estés cantando villancicos. te traje porque parece que eres el único que sabe hacer su trabajo como se debe"
+        }
+      ]
+    },
+    {
+      "id": "a11-07",
+      "time": "01:47",
+      "sender": "Blade",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Esos juguetes son basura. Nadie aquí respeta la precisión y la atención al detalle."
+        }
+      ]
+    },
+    {
+      "id": "a11-08",
+      "time": "01:48",
+      "sender": "Wriothesley",
+      "parts": [
+        {
+          "type": "text",
+          "text": "y justo por eso te estoy escribiendo ahorita, antes de que me toque cerrar toda la maldita fábrica"
+        }
+      ]
+    },
+    {
+      "id": "a11-09",
+      "time": "01:48",
+      "sender": "Wriothesley",
+      "parts": [
+        {
+          "type": "text",
+          "text": "faltan tornillos, engranajes y acero. piezas que no se pierden solas."
+        }
+      ]
+    },
+    {
+      "id": "a11-10",
+      "time": "01:49",
+      "sender": "Wriothesley",
+      "parts": [
+        {
+          "type": "text",
+          "text": "dime la verdad antes de que eche a todo el mundo encima: te fuiste a encerrar con tu aceite y metal porque te dio nostalgia de tu viejo taller?"
+        }
+      ]
+    },
+    {
+      "id": "a11-11",
+      "time": "01:53",
+      "sender": "Blade",
+      "parts": [
+        {
+          "type": "text",
+          "text": "En mi taller todo tenía un lugar exacto. Herramientas, prototipos, acero. Nadie entraba. Nadie preguntaba."
+        }
+      ]
+    },
+    {
+      "id": "a11-12",
+      "time": "01:53",
+      "sender": "Blade",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Cuando la radio empezó con lo de las ventiscas, los pedidos se me acumulaban y nadie venía a recogerlos. Me quedé con las manos llenas, rodeado de metal que ya nadie iba a usar."
+        }
+      ]
+    },
+    {
+      "id": "a11-13",
+      "time": "01:55",
+      "sender": "Wriothesley",
+      "parts": [
+        {
+          "type": "text",
+          "text": "...ok, eso sonó mucho más sombrío de lo que esperaba para estas horas de la madrugada."
+        }
+      ]
+    },
+    {
+      "id": "a11-14",
+      "time": "01:59",
+      "sender": "Wriothesley",
+      "parts": [
+        {
+          "type": "text",
+          "text": "contéstame sin rodeos: fuiste tú o no? y si no fuiste tú, qué estabas haciendo fuera de tu estación?"
+        }
+      ]
+    },
+    {
+      "id": "a11-15",
+      "time": "02:00",
+      "sender": "Blade",
+      "parts": [
+        {
+          "type": "text",
+          "text": "No me interesan tus juguetes."
+        }
+      ]
+    },
+    {
+      "id": "a11-16",
+      "time": "02:00",
+      "sender": "Blade",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Tampoco me interesa encontrar quién está jodiendo el inventario. Me importa la persona a quien le pertenezco. Y eso es suficiente."
+        }
+      ]
+    },
+    {
+      "id": "a11-17",
+      "time": "02:02",
+      "sender": "Wriothesley",
+      "parts": [
+        {
+          "type": "text",
+          "text": "..."
+        }
+      ]
+    },
+    {
+      "id": "a11-18",
+      "time": "02:02",
+      "sender": "Wriothesley",
+      "parts": [
+        {
+          "type": "text",
+          "text": "qué puto miedo das a estas horas, blade."
+        }
+      ]
+    },
+    {
+      "id": "a11-19",
+      "time": "02:03",
+      "sender": "Wriothesley",
+      "parts": [
+        {
+          "type": "text",
+          "text": "mira, te voy a dejar fuera de la lista un rato más. pero más te vale mantener las manos lejos de mis tornillos, o el próximo que subo al pizarrón de sospechosos eres tú"
+        }
+      ]
+    },
+    {
+      "id": "a11-20",
+      "time": "02:04",
+      "sender": "Blade",
+      "parts": [
+        {
+          "type": "text",
+          "text": "No me importa el pizarrón."
+        }
+      ]
+    }
+  ]
+}

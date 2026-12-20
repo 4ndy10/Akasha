@@ -25,7 +25,7 @@ function enrichForParticipant(ticket, byUsuario) {
 
 function buildCandidates(accounts, currentUsuario) {
   return accounts
-    .filter((acc) => acc.usuario !== currentUsuario)
+    .filter((acc) => acc.usuario !== currentUsuario && acc.excludeFromTickets !== true)
     .sort((a, b) => a.nombreVisible.localeCompare(b.nombreVisible, 'es'))
     .map((acc) => ({
       id: acc.nombreVisible,
@@ -87,6 +87,10 @@ export default async function handler(req, res) {
 
   if (suspect.usuario === session.usuario) {
     return sendJson(res, 400, { error: 'No puedes reportarte a ti mismo como sospechoso.' });
+  }
+
+  if (suspect.excludeFromTickets === true) {
+    return sendJson(res, 400, { error: 'Esta cuenta no puede ser reportada como sospechosa.' });
   }
 
   const motivo = String(body.motivo || '').trim();

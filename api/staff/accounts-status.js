@@ -32,6 +32,7 @@ export default async function handler(req, res) {
       faccion: acc.faccion,
       rol: normalizeRole(acc.rol),
       hasPassword: claimedSet.has(acc.usuario),
+      ...(acc.excludeFromTickets === true ? { excludeFromTickets: true } : {}),
     }));
 
     const claimedCount = list.filter((a) => a.hasPassword).length;

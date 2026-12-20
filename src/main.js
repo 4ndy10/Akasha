@@ -75,6 +75,9 @@ async function openNotebook(user) {
       async getStaffTickets() {
         return apiJson('/api/staff/tickets', { method: 'GET' });
       },
+      async getBoletinCode() {
+        return apiJson('/api/logs/boletin-code', { method: 'GET' });
+      },
     },
   });
 

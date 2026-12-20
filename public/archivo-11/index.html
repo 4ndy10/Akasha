@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b141a" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Archivo 11 · Terminal Akasha</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Roboto+Mono:wght@400;500&display=swap"
+    />
+    <style>
+      :root {
+        --bg: #0b141a;
+        --bg-panel: #111b21;
+        --bg-header: #202c33;
+        --bg-bubble-in: #1f2c34;
+        --bg-bubble-out: #142a32;
+        --bg-pill: #182229;
+        --border-subtle: rgba(255, 255, 255, 0.08);
+        --border-strong: rgba(255, 255, 255, 0.15);
+        --text: #e9edef;
+        --text-muted: #8696a0;
+        --mention: #53bdeb;
+        --danger: #f08080;
+        --accent: #00a884;
+        --font-sans: 'Montserrat', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body {
+        background-image:
+          radial-gradient(rgba(134, 150, 160, 0.07) 1px, transparent 1px),
+          radial-gradient(circle at 50% 0%, rgba(32, 44, 51, 0.45), transparent 60%);
+        background-size: 24px 24px, 100% 100%;
+      }
+
+      button,
+      input,
+      a {
+        font-family: inherit;
+        color: inherit;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--mention);
+        outline-offset: 2px;
+      }
+
+      /* Centered cards (loading, auth gate, cipher prompt) */
+      .state-shell {
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 1.5rem;
+      }
+
+      .state-card {
+        width: min(100%, 420px);
+        background: var(--bg-panel);
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        padding: 1.75rem 1.5rem;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+      }
+
+      .state-card.is-centered {
+        text-align: center;
+      }
+
+      .state-eyebrow {
+        margin: 0 0 0.5rem;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .state-title {
+        margin: 0 0 0.55rem;
+        font-size: 1.12rem;
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .state-text {
+        margin: 0 0 1.2rem;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+      }
+
+      .state-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.62rem 1.15rem;
+        border-radius: 8px;
+        border: none;
+        background: var(--accent);
+        color: #081c17;
+        font-size: 0.88rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition: filter 140ms ease;
+      }
+
+      .state-btn:hover {
+        filter: brightness(1.08);
+      }
+
+      .state-btn:disabled {
+        opacity: 0.65;
+        cursor: wait;
+      }
+
+      .key-form {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .key-label {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--text-muted);
+      }
+
+      .key-input {
+        width: 100%;
+        padding: 0.68rem 0.85rem;
+        border-radius: 8px;
+        border: 1px solid var(--border-strong);
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-mono);
+        font-size: 0.95rem;
+        letter-spacing: 0.04em;
+      }
+
+      .key-input:focus {
+        border-color: var(--mention);
+      }
+
+      .key-error {
+        margin: 0;
+        min-height: 1.2rem;
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        color: var(--danger);
+      }
+
+      .key-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-top: 0.25rem;
+      }
+
+      .back-link {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.44rem 0.75rem;
+        border-radius: 8px;
+        border: 1px solid var(--border-subtle);
+        background: rgba(11, 20, 26, 0.45);
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 0.82rem;
+        font-weight: 500;
+        transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+      }
+
+      .back-link:hover {
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+
+      /* Unlocked 1-on-1 chat header */
+      .chat-header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: rgba(32, 44, 51, 0.96);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--border-subtle);
+        padding: max(0.65rem, env(safe-area-inset-top)) max(0.9rem, env(safe-area-inset-right)) 0.65rem
+          max(0.9rem, env(safe-area-inset-left));
+      }
+
+      .chat-header-inner {
+        max-width: 820px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .contact-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        min-width: 0;
+      }
+
+      .contact-avatar {
+        flex-shrink: 0;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: rgba(11, 20, 26, 0.65);
+        border: 1px solid rgba(196, 77, 88, 0.38);
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+
+      .contact-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+
+      .contact-meta {
+        min-width: 0;
+      }
+
+      .contact-name {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1.25;
+      }
+
+      .contact-subtitle {
+        margin: 0.12rem 0 0;
+        font-family: var(--font-mono);
+        font-size: 0.73rem;
+        color: var(--text-muted);
+      }
+
+      /* Chat feed */
+      .chat-main {
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 1.2rem max(0.9rem, env(safe-area-inset-right))
+          max(2.4rem, env(safe-area-inset-bottom)) max(0.9rem, env(safe-area-inset-left));
+      }
+
+      .date-divider-wrap {
+        display: flex;
+        justify-content: center;
+        margin: 0.2rem 0 1.35rem;
+      }
+
+      .date-divider {
+        font-family: var(--font-mono);
+        font-size: 0.76rem;
+        font-weight: 500;
+        color: #aebac1;
+        background: var(--bg-pill);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 0.32rem 0.85rem;
+        letter-spacing: 0.02em;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+      }
+
+      .message-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.9rem;
+      }
+
+      .message-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.62rem;
+        width: 100%;
+      }
+
+      .message-row.is-right {
+        flex-direction: row-reverse;
+      }
+
+      .avatar-slot {
+        flex-shrink: 0;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border-subtle);
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        margin-top: 0.08rem;
+      }
+
+      .avatar-slot img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+
+      .avatar-fallback {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+
+      .bubble-col {
+        min-width: 0;
+        max-width: min(580px, calc(100% - 50px));
+        display: flex;
+        flex-direction: column;
+      }
+
+      .message-row.is-left .bubble-col {
+        align-items: flex-start;
+      }
+
+      .message-row.is-right .bubble-col {
+        align-items: flex-end;
+      }
+
+      .bubble {
+        background: var(--bg-bubble-in);
+        border: 1px solid var(--border-subtle);
+        border-left: 3px solid var(--sender-color, #c44d58);
+        border-radius: 2px 12px 12px 12px;
+        padding: 0.56rem 0.84rem 0.48rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+        max-width: 100%;
+      }
+
+      .message-row.is-right .bubble {
+        background: var(--bg-bubble-out);
+        border-left: 1px solid var(--border-subtle);
+        border-right: 3px solid var(--sender-color, #7fb3c8);
+        border-radius: 12px 2px 12px 12px;
+      }
+
+      .sender-name {
+        display: block;
+        font-size: 0.81rem;
+        font-weight: 600;
+        color: var(--sender-color, #e9edef);
+        margin-bottom: 0.2rem;
+      }
+
+      .msg-body {
+        margin: 0;
+        font-size: 0.94rem;
+        color: var(--text);
+        word-wrap: break-word;
+        overflow-wrap: anywhere;
+      }
+
+      .msg-body em {
+        font-style: italic;
+        font-weight: 500;
+      }
+
+      .msg-body strong {
+        font-weight: 700;
+        color: #f5f8fa;
+      }
+
+      .msg-mention {
+        color: var(--mention);
+        font-weight: 500;
+      }
+
+      .msg-meta {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.32rem;
+        margin-top: 0.26rem;
+      }
+
+      .msg-time {
+        font-family: var(--font-mono);
+        font-size: 0.71rem;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .msg-ticks {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        color: #7fb3c8;
+        letter-spacing: -0.08em;
+      }
+
+      .system-footer-wrap {
+        display: flex;
+        justify-content: center;
+        margin-top: 1.75rem;
+      }
+
+      .system-footer {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        color: var(--text-muted);
+        background: var(--bg-pill);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 0.42rem 0.9rem;
+        letter-spacing: 0.01em;
+        text-align: center;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+      }
+
+      @media (max-width: 600px) {
+        .avatar-slot {
+          width: 32px;
+          height: 32px;
+        }
+
+        .bubble-col {
+          max-width: calc(100% - 42px);
+        }
+
+        .msg-body {
+          font-size: 0.9rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <main class="state-shell">
+        <section class="state-card is-centered" aria-live="polite">
+          <p class="state-eyebrow">Terminal Akasha</p>
+          <p class="state-text" style="margin-bottom: 0">Verificando acceso…</p>
+        </section>
+      </main>
+    </div>
+
+    <script type="module">
+      const app = document.getElementById('app');
+
+      function initials(name) {
+        return String(name || '?')
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((w) => w[0].toUpperCase())
+          .join('');
+      }
+
+      function createAvatar(avatarUrl, name, wrapperClass) {
+        const slot = document.createElement('div');
+        slot.className = wrapperClass;
+        if (avatarUrl) {
+          const img = document.createElement('img');
+          img.src = avatarUrl;
+          img.alt = name;
+          img.width = 38;
+          img.height = 38;
+          img.loading = 'lazy';
+          slot.appendChild(img);
+        } else {
+          const span = document.createElement('span');
+          span.className = 'avatar-fallback';
+          span.textContent = initials(name);
+          slot.appendChild(span);
+        }
+        return slot;
+      }
+
+      function renderMessageParts(container, parts) {
+        for (const part of parts || []) {
+          if (part.type === 'br') {
+            container.appendChild(document.createElement('br'));
+          } else if (part.type === 'em') {
+            const em = document.createElement('em');
+            em.textContent = part.text || '';
+            container.appendChild(em);
+          } else if (part.type === 'strong') {
+            const strong = document.createElement('strong');
+            strong.textContent = part.text || '';
+            container.appendChild(strong);
+          } else if (part.type === 'mention') {
+            const span = document.createElement('span');
+            span.className = 'msg-mention';
+            span.textContent = part.text || '';
+            container.appendChild(span);
+          } else {
+            container.appendChild(document.createTextNode(part.text || ''));
+          }
+        }
+      }
+
+      function renderUnauthView(message) {
+        app.replaceChildren();
+        const main = document.createElement('main');
+        main.className = 'state-shell';
+
+        const card = document.createElement('section');
+        card.className = 'state-card is-centered';
+
+        const eyebrow = document.createElement('p');
+        eyebrow.className = 'state-eyebrow';
+        eyebrow.textContent = 'Terminal Akasha';
+
+        const title = document.createElement('h1');
+        title.className = 'state-title';
+        title.textContent = 'Acceso restringido';
+
+        const text = document.createElement('p');
+        text.className = 'state-text';
+        text.textContent = message || 'Inicia sesión para consultar este archivo.';
+
+        const link = document.createElement('a');
+        link.className = 'state-btn';
+        link.href = '/';
+        link.textContent = 'Volver al inicio de sesión';
+
+        card.append(eyebrow, title, text, link);
+        main.appendChild(card);
+        app.appendChild(main);
+      }
+
+      function renderLockedPrompt() {
+        document.title = 'Archivo cifrado · Terminal Akasha';
+        app.replaceChildren();
+
+        const main = document.createElement('main');
+        main.className = 'state-shell';
+
+        const card = document.createElement('section');
+        card.className = 'state-card';
+
+        const eyebrow = document.createElement('p');
+        eyebrow.className = 'state-eyebrow';
+        eyebrow.textContent = 'Terminal Akasha · Archivo 11';
+
+        const title = document.createElement('h1');
+        title.className = 'state-title';
+        title.textContent = 'Archivo cifrado';
+
+        const text = document.createElement('p');
+        text.className = 'state-text';
+        text.textContent = 'Introduce la clave correspondiente para descifrar este registro.';
+
+        const form = document.createElement('form');
+        form.className = 'key-form';
+        form.noValidate = true;
+
+        const label = document.createElement('label');
+        label.className = 'key-label';
+        label.htmlFor = 'archivo-11-key';
+        label.textContent = 'Clave de acceso';
+
+        const input = document.createElement('input');
+        input.id = 'archivo-11-key';
+        input.name = 'key';
+        input.type = 'text';
+        input.className = 'key-input';
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.required = true;
+
+        const errorEl = document.createElement('p');
+        errorEl.className = 'key-error';
+        errorEl.setAttribute('aria-live', 'polite');
+
+        const actions = document.createElement('div');
+        actions.className = 'key-actions';
+
+        const backLink = document.createElement('a');
+        backLink.className = 'back-link';
+        backLink.href = '/registro-akasha';
+        backLink.textContent = '← Volver';
+
+        const submitBtn = document.createElement('button');
+        submitBtn.type = 'submit';
+        submitBtn.className = 'state-btn';
+        submitBtn.textContent = 'Acceder';
+
+        actions.append(backLink, submitBtn);
+        form.append(label, input, errorEl, actions);
+        card.append(eyebrow, title, text, form);
+        main.appendChild(card);
+        app.appendChild(main);
+
+        input.focus();
+
+        form.addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          const key = input.value.trim();
+          if (!key) {
+            errorEl.textContent = 'Introduce una clave.';
+            input.focus();
+            return;
+          }
+
+          errorEl.textContent = '';
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Verificando…';
+
+          try {
+            const res = await fetch('/api/logs/archivo-11', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+              },
+              body: JSON.stringify({ key }),
+            });
+            const data = await res.json().catch(() => null);
+            if (res.status === 401) {
+              renderUnauthView(data?.error);
+              return;
+            }
+            if (!res.ok || !data || data.locked !== false || !data.chat) {
+              errorEl.textContent = data?.error || 'Código incorrecto.';
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Acceder';
+              input.focus();
+              input.select();
+              return;
+            }
+            renderUnlockedChat(data.chat);
+          } catch {
+            errorEl.textContent = 'No se pudo conectar con la terminal.';
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Acceder';
+          }
+        });
+      }
+
+      function renderUnlockedChat(chat) {
+        document.title = `${chat.contact.nombre} · Terminal Akasha`;
+        app.replaceChildren();
+
+        const header = document.createElement('header');
+        header.className = 'chat-header';
+
+        const headerInner = document.createElement('div');
+        headerInner.className = 'chat-header-inner';
+
+        const backLink = document.createElement('a');
+        backLink.className = 'back-link';
+        backLink.href = '/registro-akasha';
+        backLink.textContent = '← Volver';
+
+        const contactWrap = document.createElement('div');
+        contactWrap.className = 'contact-wrap';
+        contactWrap.appendChild(createAvatar(chat.contact.avatar, chat.contact.nombre, 'contact-avatar'));
+
+        const contactMeta = document.createElement('div');
+        contactMeta.className = 'contact-meta';
+
+        const nameEl = document.createElement('h1');
+        nameEl.className = 'contact-name';
+        nameEl.textContent = chat.contact.nombre;
+
+        const subEl = document.createElement('p');
+        subEl.className = 'contact-subtitle';
+        subEl.textContent = chat.contact.subtitle || 'Chat privado · Archivo cifrado';
+
+        contactMeta.append(nameEl, subEl);
+        contactWrap.appendChild(contactMeta);
+        headerInner.append(backLink, contactWrap);
+        header.appendChild(headerInner);
+
+        const main = document.createElement('main');
+        main.className = 'chat-main';
+
+        const dateWrap = document.createElement('div');
+        dateWrap.className = 'date-divider-wrap';
+        const datePill = document.createElement('span');
+        datePill.className = 'date-divider';
+        datePill.textContent = chat.date;
+        dateWrap.appendChild(datePill);
+        main.appendChild(dateWrap);
+
+        const list = document.createElement('ol');
+        list.className = 'message-list';
+        list.setAttribute('aria-label', `Conversación privada con ${chat.contact.nombre}`);
+
+        for (const msg of chat.messages || []) {
+          const isRight = msg.side === 'right';
+          const li = document.createElement('li');
+          li.className = `message-row ${isRight ? 'is-right' : 'is-left'}`;
+
+          li.appendChild(createAvatar(msg.avatar, msg.sender, 'avatar-slot'));
+
+          const col = document.createElement('div');
+          col.className = 'bubble-col';
+
+          const bubble = document.createElement('article');
+          bubble.className = 'bubble';
+          bubble.style.setProperty('--sender-color', msg.color);
+
+          const senderEl = document.createElement('span');
+          senderEl.className = 'sender-name';
+          senderEl.textContent = msg.sender;
+
+          const bodyEl = document.createElement('p');
+          bodyEl.className = 'msg-body';
+          renderMessageParts(bodyEl, msg.parts);
+
+          const metaEl = document.createElement('div');
+          metaEl.className = 'msg-meta';
+          const timeEl = document.createElement('time');
+          timeEl.className = 'msg-time';
+          timeEl.textContent = msg.time;
+          metaEl.appendChild(timeEl);
+
+          if (isRight) {
+            const ticks = document.createElement('span');
+            ticks.className = 'msg-ticks';
+            ticks.setAttribute('aria-hidden', 'true');
+            ticks.textContent = '✓✓';
+            metaEl.appendChild(ticks);
+          }
+
+          bubble.append(senderEl, bodyEl, metaEl);
+          col.appendChild(bubble);
+          li.appendChild(col);
+          list.appendChild(li);
+        }
+
+        main.appendChild(list);
+
+        if (chat.systemFooter) {
+          const footerWrap = document.createElement('div');
+          footerWrap.className = 'system-footer-wrap';
+          const footerPill = document.createElement('p');
+          footerPill.className = 'system-footer';
+          footerPill.textContent = chat.systemFooter;
+          footerWrap.appendChild(footerPill);
+          main.appendChild(footerWrap);
+        }
+
+        app.append(header, main);
+      }
+
+      async function boot() {
+        try {
+          const res = await fetch('/api/logs/archivo-11', {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' },
+          });
+          const data = await res.json().catch(() => null);
+          if (res.status === 401 || res.status === 403 || !res.ok || !data) {
+            renderUnauthView(data?.error);
+            return;
+          }
+          if (data.locked) {
+            renderLockedPrompt();
+          } else if (data.chat) {
+            renderUnlockedChat(data.chat);
+          } else {
+            renderLockedPrompt();
+          }
+        } catch {
+          renderUnauthView('No se pudo conectar con la Terminal Akasha.');
+        }
+      }
+
+      boot();
+    </script>
+  </body>
+</html>
