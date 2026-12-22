@@ -22,6 +22,14 @@
     {
       "source": "/archivo-11/",
       "destination": "/archivo-11/index.html"
+    },
+    {
+      "source": "/bitacora-c",
+      "destination": "/bitacora-c/index.html"
+    },
+    {
+      "source": "/bitacora-c/",
+      "destination": "/bitacora-c/index.html"
     }
   ]
 }

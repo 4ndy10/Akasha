@@ -1,65 +1,88 @@
-Implementa o actualiza el archivo privado del segundo chat oculto (`/archivo-11`) con la conversación definitiva entre **Wriothesley** y **Blade**, manteniendo intacta la lógica de seguridad y protección contra spoilers en `dist/`.
+Implementa un tercer nivel oculto tipo minijuego retro pixel-art (FNAF / Atari, sin audio) en `/bitacora-c`, su pista cifrada de 2 muestras de color en la pestaña `Perfil` del cuaderno y su enlace discreto en el avatar de Wriothesley de las `01:59` dentro de `/archivo-11`. Mantén estrictamente los **6 archivos `.js` en `api/`** (reutilizando `api/logs/[action].js`, sin crear nuevas Serverless Functions) y asegura que ninguna clave, color literal ni contenido del minijuego se filtre en `src/`, `public/` o `dist/`.
 
-### Si todavía no existe la estructura base de `/archivo-11`, créala primero con estas reglas:
+### 1. Datos protegidos en servidor (`server/data/bitacora_c_meta.json`)
 
-1. **Ocultar a Blade en `/registro-akasha` (`api/logs/akasha-chat.js` y `public/registro-akasha/index.html`):**
-   - Excluye a `Blade` de `group.members` (quedan **10 integrantes visibles**), conservando `displayCount: 11`.
-   - Convierte el contador **`11 integrantes`** (en cabecera y modal) en un enlace discreto hacia **`/archivo-11`** (`cursor: default`, sin subrayado ni tooltip).
-2. **Pista oculta en `Boletín` (`server/data/archivo_11_meta.json`, `api/logs/boletin-code.js` y `src/views/cuaderno/cuaderno.js`):**
-   - Guarda `cipherBinary`: `"01001011 01100101 01110010 01010110 01001100 01011001 01001111 01100001 01001010 01110001 00111101 00111101"`, `modalMessage`: `"Código de acceso. ¿Tal vez te sea útil para la conversación?"` y `expectedKey`: `"BLADE ?"` (excluido de `dist/`, nunca enviado al cliente).
-   - `GET /api/logs/boletin-code` exige `akasha_session` (`401` sin sesión, `403` previo a apertura para participantes) y devuelve solo `{ message, code }`.
-   - Al dar **5 clics consecutivos** en la pestaña **`Boletín`** (reiniciando si cambia de pestaña o pasan más de 3 segundos), consulta `GET /api/logs/boletin-code` y muestra el modal con el binario en `Roboto Mono` (`user-select: all`) y botón `Copiar código`.
-3. **Endpoint y subpágina protegidos (`api/logs/archivo-11.js`, `public/archivo-11/index.html`, `vercel.json` y `server/dev.js`):**
-   - `GET /api/logs/archivo-11` exige `akasha_session`; si no existe la cookie firmada `HttpOnly` `akasha_archivo11`, devuelve `{ locked: true }` sin filtrar Blade ni mensajes.
-   - `POST /api/logs/archivo-11` valida `{ key }` en servidor con comparación segura (insensible a mayúsculas/minúsculas; acepta `"BLADE ?"` y `"BLADE?"`), emite `akasha_archivo11` (`Path=/`, `SameSite=Lax`, `Max-Age=1209600`) y devuelve `{ ok: true, locked: false, chat }`; si falla, responde `403` con `"Código incorrecto."`.
-   - `public/archivo-11/index.html` usa modo oscuro estilo WhatsApp con **`Montserrat`** (texto y mensajes) y **`Roboto Mono`** (horas, fecha, campo de clave y pie de sistema), con 3 estados: `401` (bloqueado sin sesión), `locked: true` (pantalla de clave sin mencionar a Blade) y `locked: false` (chat 1 a 1 con Blade a la izquierda `#c44d58` y Wriothesley a la derecha `#7fb3c8` con doble palomita discreta y avatares `.webp` obtenidos de `accounts.json` sin exponer credenciales `*Elaris2032`).
-   - Añade los `rewrites` de `/archivo-11` y `/archivo-11/` en `vercel.json` y `server/dev.js` sin tocar `/api/*`, `/assets/*` ni `/registro-akasha`.
+- Crea `server/data/bitacora_c_meta.json` (asegurando que NO se copie a `dist/`):
+  - `expectedKey`: `"CENIZA"` _(nunca se envía al cliente)_
+  - `swatchColors`: `["#58564D", "#52415A"]` _(Atbash de `CENIZA` = `XVMRAZ` → Hexadecimal ASCII `58 56 4D 52 41 5A`; nunca se envían como texto al cliente)_
+  - `swatchModalMessage`: `"Muestra de registro. ¿Tal vez te sea útil para otro archivo?"`
+  - `gameConfig`: textos y tiempos del juego para no dejarlos fijos en `dist/`:
+    - `phase1Title`: `"GIVE GIFTS"`
+    - `phase2Title`: `"GIVE GIFTS ?"`
+    - `giftsPerChildPerCycle`: `3`
+    - `reopenDelayMs`: `5000`
+    - `fireDurationMs`: `7500`
+    - `impactDurationMs`: `220`
+    - `snowDurationMs`: `4000`
+    - `redirectTo`: `"/archivo-11"`
 
-_(Si toda esta estructura ya existe en el repositorio, consérvala intacta y aplica únicamente los cambios de los puntos siguientes)._
+### 2. Nuevas acciones dentro del router existente (`api/logs/[action].js`)
 
-### 1. Contenido definitivo en `server/data/archivo_11_chat.json`
+NO agregues archivos `.js` nuevos en `api/`. Añade dos acciones en `api/logs/[action].js`:
 
-- Asegúrate de que `server/data/archivo_11_chat.json` permanezca fuera de `dist/`.
-- **Encabezado:** contacto `Blade` (avatar `.webp` resuelto dinámicamente desde `server/data/accounts.json` por `nombre === 'Blade'`, igual que Wriothesley, sin exponer `usuario`).
-- **Colores insignia:** `Wriothesley` `#7fb3c8` · `Blade` `#c44d58`.
-- **Fecha visible:** `14 de diciembre de 2032`.
-- **Pie de sistema:** `Archivo cifrado · Última sincronización: 14/12/2032 02:04`.
-- **Elimina cualquier marcador `[PENDIENTE]`** y carga exactamente estos **20 mensajes** (respetando al pie de la letra minúsculas, puntuación, saltos y horas; usa `parts` estructurado sin `innerHTML`):
+- **`GET /api/logs/perfil-muestra`**
+  - Exige cookie `akasha_session` válida (`401` sin sesión, `403` previo a apertura para participantes).
+  - Genera en el servidor (usando solo módulos nativos de Node, p. ej. `zlib`, con color truecolor RGB 8-bit `colorType: 2`, sin canal alfa, sin perfil ICC ni chunks de texto/metadatos) **2 imágenes PNG sin pérdida** (`120×120 px` cada una) con color sólido plano exacto para cada entrada de `swatchColors`:
+    - Muestra 1: RGB `(88, 86, 77)` (`#58564D`).
+    - Muestra 2: RGB `(82, 65, 90)` (`#52415A`).
+  - Devuelve JSON `{ message: swatchModalMessage, swatches: ["data:image/png;base64,...", "data:image/png;base64,..."] }` con `Cache-Control: no-store`.
+  - **Importante:** la respuesta NO debe contener las cadenas `#58564D`, `#52415A`, `58564D`, `52415A`, `XVMRAZ` ni `CENIZA`.
 
-1. `01:40` — **Wriothesley**: `te saqué de la lista visible del grupo antes de que el doctor empezara con otro sermón de tres párrafos`
-2. `01:40` — **Wriothesley**: `igual sigues contando arriba, así que si querías hacerte el fantasma hoy no te salió del todo bien`
-3. `01:44` — **Blade**: `No tengo interés en explicarle nada a personas que no saben cerrar la boca.`
-4. `01:44` — **Blade**: `Ya hay suficiente ruido en esa fábrica.`
-5. `01:45` — **Wriothesley**: `jajaja sí, cómo no. nuestro pequeño grinch oficial no soporta el espíritu navideño`
-6. `01:45` — **Wriothesley**: `pero no te traje al taller para que estés cantando villancicos. te traje porque parece que eres el único que sabe hacer su trabajo como se debe`
-7. `01:47` — **Blade**: `Esos juguetes son basura. Nadie aquí respeta la precisión y la atención al detalle.`
-8. `01:48` — **Wriothesley**: `y justo por eso te estoy escribiendo ahorita, antes de que me toque cerrar toda la maldita fábrica`
-9. `01:48` — **Wriothesley**: `faltan tornillos, engranajes y acero. piezas que no se pierden solas.`
-10. `01:49` — **Wriothesley**: `dime la verdad antes de que eche a todo el mundo encima: te fuiste a encerrar con tu aceite y metal porque te dio nostalgia de tu viejo taller?`
-11. `01:53` — **Blade**: `En mi taller todo tenía un lugar exacto. Herramientas, prototipos, acero. Nadie entraba. Nadie preguntaba.`
-12. `01:53` — **Blade**: `Cuando la radio empezó con lo de las ventiscas, los pedidos se me acumulaban y nadie venía a recogerlos. Me quedé con las manos llenas, rodeado de metal que ya nadie iba a usar.`
-13. `01:55` — **Wriothesley**: `...ok, eso sonó mucho más sombrío de lo que esperaba para estas horas de la madrugada.`
-14. `01:59` — **Wriothesley**: `contéstame sin rodeos: fuiste tú o no? y si no fuiste tú, qué estabas haciendo fuera de tu estación?`
-15. `02:00` — **Blade**: `No me interesan tus juguetes.`
-16. `02:00` — **Blade**: `Tampoco me interesa encontrar quién está jodiendo el inventario. Me importa la persona a quien le pertenezco. Y eso es suficiente.`
-17. `02:02` — **Wriothesley**: `...`
-18. `02:02` — **Wriothesley**: `qué puto miedo das a estas horas, blade.`
-19. `02:03` — **Wriothesley**: `mira, te voy a dejar fuera de la lista un rato más. pero más te vale mantener las manos lejos de mis tornillos, o el próximo que subo al pizarrón de sospechosos eres tú`
-20. `02:04` — **Blade**: `No me importa el pizarrón.`
+- **`GET /api/logs/bitacora-c` y `POST /api/logs/bitacora-c`**
+  - Exige cookie `akasha_session` (`401` si falta, `403` previo a apertura para participantes).
+  - Exige también la cookie firmada `HttpOnly` `akasha_archivo11` (`403` si el usuario aún no ha desbloqueado `/archivo-11`, respetando el orden narrativo).
+  - `GET`: si existe una cookie firmada `HttpOnly` válida `akasha_bitacorac` (firmada con `AKASHA_SESSION_SECRET`), devuelve `{ locked: false, config: gameConfig }`. Si no existe, devuelve `{ locked: true }` sin filtrar nada del juego.
+  - `POST`: recibe `{ key }`, recorta espacios externos y compara en servidor de forma segura (`crypto.timingSafeEqual`) en mayúsculas contra `expectedKey` (`"CENIZA"`). Si coincide, emite la cookie `HttpOnly` `akasha_bitacorac` (`Path=/`, `SameSite=Lax`, `Max-Age=1209600`, `Secure` cuando corresponda al entorno igual que las demás cookies) y devuelve `{ ok: true, locked: false, config: gameConfig }`. Si no coincide, responde `403` con `"Código incorrecto."` (sin pistas).
 
-### 2. Interfaz de `public/archivo-11/index.html`
+### 3. Pista oculta de 1 clic en la pestaña `Perfil` (`src/views/cuaderno/cuaderno.js` y `src/styles/base.css`)
 
-- Retira cualquier nota o banner provisional que indique que el diálogo está pendiente de edición.
-- Renderiza al pie del chat la píldora/nota discreta en `Roboto Mono`: **`Archivo cifrado · Última sincronización: 14/12/2032 02:04`**.
-- Renderiza todos los textos mediante DOM seguro (`textContent`, sin `innerHTML`).
+- Localiza **exclusivamente la imagen grande de perfil del usuario** dentro de la pestaña **`Perfil`** (la que acompaña a `Usuario de acceso` y `Área asignada`). NO modifiques el retrato pequeño de la cabecera junto a `Terminal Akasha`.
+- Conviértela en un disparador de **1 clic** sin señales de interactividad (`cursor: default`, sin `title`/tooltip, sin cambio en `:hover`/`:active`, sin contorno fuera de `:focus-visible`).
+- Al hacer clic, consulta `GET /api/logs/perfil-muestra` y abre un modal limpio con la estética actual del cuaderno (cerrable con `Cerrar`, clic fuera o `Esc`) que muestre:
+  - El texto recibido (`Muestra de registro. ¿Tal vez te sea útil para otro archivo?`).
+  - Las **2 muestras de color** lado a lado sobre un fondo neutro claro o gris medio limpio, con separación visible entre ellas, renderizadas como `<img>` desde los `data:image/png;base64,...` devueltos por el servidor.
+  - **Prohibido mostrar códigos hexadecimales, etiquetas, botón de copiar o textos `alt`/`title`/`aria-label`/`data-*` que revelen los valores de color.** Usa `alt="Muestra 1"` y `alt="Muestra 2"`.
+  - Para preservar exactamente los valores RGB al tomar captura de pantalla: `opacity: 1`, `filter: none`, `backdrop-filter: none`, `mix-blend-mode: normal`, `box-shadow: none`, `border-radius: 0`, `border: none` sobre los `<img>`, `image-rendering: pixelated`, sin superposiciones encima ni degradados.
+- **No modifiques** la pestaña `Decodificador` (no debe incluir ni Atbash ni Hexadecimal).
 
-### 3. Verificación y registro
+### 4. Enlace oculto en `/archivo-11` (`public/archivo-11/index.html` y `api/logs/[action].js`)
+
+- En `/archivo-11`, **únicamente** la foto de perfil de **Wriothesley** en el mensaje de las **`01:59`** (`"contéstame sin rodeos: fuiste tú o no? y si no fuiste tú, qué estabas haciendo fuera de tu estación?"`) debe actuar como enlace hacia `/bitacora-c`.
+- Identifica ese mensaje de forma precisa (p. ej. agregando una bandera discreta o validando `sender === 'Wriothesley' && time === '01:59'`, asegurándote de que ningún otro avatar de Wriothesley sea clicable).
+- Estilo totalmente discreto: `cursor: default`, sin subrayado, sin `title`/tooltip, sin cambios visuales en `:hover`/`:active`, sin contorno fuera de `:focus-visible`.
+
+### 5. Subpágina del minijuego (`public/bitacora-c/index.html`, `vercel.json` y `server/dev.js`)
+
+- Agrega los `rewrites` de `/bitacora-c` y `/bitacora-c/` hacia `bitacora-c/index.html` en `vercel.json` (respetando `/api/*`, `/assets/*`, `/registro-akasha` y `/archivo-11`) y replica el mismo enrutamiento en `server/dev.js`.
+- Implementa **4 estados** en `public/bitacora-c/index.html` usando `Montserrat` y `Roboto Mono`, DOM seguro (`textContent`, sin `innerHTML`) y **CERO audio** (ningún `<audio>`, ni `AudioContext`, ni sonidos sintetizados):
+  1. **`401` (sin sesión):** pantalla oscura minimalista con botón para volver a `/`.
+  2. **`403` (sin haber desbloqueado `/archivo-11`):** pantalla oscura minimalista con botón para volver a `/archivo-11`, sin pistas ni spoilers.
+  3. **`locked: true` (puerta de clave):** diseño oscuro CRT sobrio con campo de texto para introducir la clave, botón `Acceder`, mensaje neutro `"Código incorrecto."` ante error y botón `← Volver` hacia `/archivo-11`. Sin mencionar colores, Atbash, hexadecimal, cabaña, elfo, regalos, escarabajo ni Itto.
+  4. **`locked: false` (minijuego HTML5 Canvas):**
+     - **Estética FNAF / Atari pura:** fondo exterior `#000000`, canvas interno de baja resolución (p. ej. `256×256`) escalado de forma nítida (`image-rendering: pixelated`), líneas CRT sutiles en CSS (`pointer-events: none`), **sin temporizador** y **sin audio**.
+     - **Controles:** `WASD` y flechas en PC (`preventDefault()` en flechas durante la partida). Cruceta táctil discreta (`↑ ↓ ← →`) con soporte `pointerdown`/`pointerup`/`pointercancel`/`pointerleave` para móvil y pantallas táctiles. El elfo debe moverse **lento** (estilo guardia/Puppet del minijuego de FNAF 2; p. ej. `~44–50` px lógicos/s, con animación simple de 2 frames y colisión contra las paredes de la cabaña).
+     - **Escenario (cabaña cuadrada):** muros/vigas gruesos de madera oscura (`#2b1b12` / `#3a2417`), 4 esquinas interiores con un **niño** pixel-art en cada una y su **caja de regalo** adyacente. Todas las cajas inician **abiertas**.
+     - **Fase 1 (`0` a `11` entregas):**
+       - Piso de la cabaña en **café muy oscuro** (p. ej. `#1a0f09` con líneas de tablones ligeramente más oscuras).
+       - Encabezado superior: **`GIVE GIFTS`** (valor recibido de `config.phase1Title`) y un contador discreto estilo retro (`00/24`).
+       - Al acercarse el elfo lo suficiente a una caja **abierta**, se registra automáticamente 1 entrega (sin botón extra), la caja pasa a **cerrada**, y tras **`~5 segundos`** (`config.reopenDelayMs`) vuelve a **abrirse** si a ese niño aún le quedan entregas en el ciclo actual (máximo **3 entregas por niño** en la Fase 1 = **12 totales**). Si ya recibió las 3 de la Fase 1, su caja permanece cerrada hasta que los otros tres terminen.
+     - **Fase 2 (`12` a `23` entregas):**
+       - Al completar el regalo **12**, el piso cambia a un **café un poco más claro** (p. ej. `#2e1c12` con tablones visibles), las 4 cajas se **reabren** (3 entregas más por niño = **12 adicionales**) y el encabezado cambia a **`GIVE GIFTS ?`** (`config.phase2Title`).
+       - El signo **`?`** inicia casi invisible (`alpha ≈ 0.08` al llegar a 12 entregas) y se aclara de manera progresiva en cada entrega hasta alcanzar opacidad total (`1.0`) en la entrega **24**.
+     - **Secuencia final (al completar la entrega #24) — BLOQUEADA E INSALTABLE:**
+       - Desde el instante de la entrega #24: **bloquea por completo el movimiento y toda entrada** (teclado, ratón, táctil y `Escape`), oculta/deshabilita la cruceta táctil, y **NO incluyas botón de saltar, cerrar ni volver** durante ninguna escena de la animación.
+       - **Escena 1 — Cabaña incendiada (`7.5 s`, `config.fireDurationMs`):** congela/retira al elfo (cero movimiento). Muestra la misma cabaña con los **4 niños tirados en el suelo sobre manchas rojizas** (`#7a1414` / `#991b1b`) y pequeños sprites animados de **fuego pixel-art** (naranja/rojo/amarillo) alrededor del perímetro de la cabaña. **Escarabajo morado oculto (Onikabuto):** colócalo quieto y semiescondido en una esquina oscura pegado junto a una viga (lejos de las llamas más brillantes para que no quede tapado), de tamaño **muy pequeño** (`~8×8` px lógicos en canvas `256×256`, silueta de escarabajo con pequeño cuerno en morado oscuro `#6b2fa0` / `#4a1d75`) y con **baja opacidad (`~0.30`)**, difícil de distinguir a simple vista pero perceptible al examinar la imagen.
+       - **Escena 2 — Frame de impacto (`0.22 s`, `config.impactDurationMs`):** estática CRT abrupta con franjas horizontales rojas y negras estilo FNAF 2 (**sin rostro, sin cuernos y sin audio**).
+       - **Escena 3 — Niño en la nieve (`4 s`, `config.snowDurationMs`):** corte seco a una escena exterior minimalista con cielo nocturno oscuro arriba, suelo de nieve blanca/gris pixelada (`#d6dbe0` / `#adb5bd`) abajo y **un niño tirado sobre una mancha rojiza** (`#8f1111` / `#b01818`).
+       - **Cierre automático:** al finalizar la Escena 3, redirige automáticamente a **`/archivo-11`** (`window.location.replace('/archivo-11')`). La cookie `akasha_bitacorac` permanece activa para que puedan volver a entrar y rejugar cuantas veces quieran sin volver a escribir la clave.
+
+### 6. Verificación y registro
 
 - Actualiza `server/verify.js` para validar:
-  1. `GET /api/logs/akasha-chat` devuelve **10 integrantes** (sin Blade) con `displayCount: 11`.
-  2. `GET /api/logs/boletin-code` responde `401` sin sesión y devuelve el binario y mensaje esperado con sesión (sin incluir `BLADE ?`).
-  3. `GET /api/logs/archivo-11` responde `401` sin sesión, `{ locked: true }` con sesión sin desbloquear (sin filtrar Blade ni mensajes), rechaza claves incorrectas con `403`, y con `"BLADE ?"` devuelve `{ locked: false, chat }` con la cookie `akasha_archivo11`, exactamente **20 mensajes** (sin ningún `[PENDIENTE]`), fecha `14 de diciembre de 2032`, la nota final `Archivo cifrado · Última sincronización: 14/12/2032 02:04`, avatares `.webp` válidos y cero fuga de usuarios `*Elaris2032`.
-  4. Ni `archivo_11_meta.json`, ni `archivo_11_chat.json`, ni `BLADE ?`, ni el binario literal, ni frases del diálogo se empaquetan en `dist/`.
-  5. Las rutas `/archivo-11` y `/api/logs/archivo-11` responden correctamente en `server/dev.js` y `vercel.json`.
-- Ejecuta `npm run check` y `npm run build` para confirmar que todo pasa sin errores.
+  1. `api/` mantiene exactamente **6 archivos `.js`** (`<= 12`).
+  2. `GET /api/logs/perfil-muestra` responde `401` sin sesión y `200` con sesión, devolviendo 2 PNG válidos sin pérdida cuyos píxeles decodificados coinciden exactamente con RGB `(88, 86, 77)` y `(82, 65, 90)`, sin incluir las cadenas `#58564D`, `#52415A`, `XVMRAZ` ni `CENIZA`.
+  3. `GET /api/logs/bitacora-c` responde `401` sin sesión, `403` sin `akasha_archivo11`, `{ locked: true }` con `akasha_archivo11` sin `akasha_bitacorac`; `POST` rechaza claves inválidas con `403` (`"Código incorrecto."`) y acepta `"CENIZA"` emitiendo `akasha_bitacorac` y devolviendo `config`.
+  4. `bitacora_c_meta.json`, `CENIZA`, `XVMRAZ`, `#58564D`, `#52415A`, `onikabuto`, `escarabajo` e `itto` NO aparecen en `src/`, `public/` ni `dist/` (y `bitacora-c/index.html` no contiene `AudioContext`, `webkitAudioContext`, `<audio>` ni botón de saltar animación).
+  5. El disparador de 1 clic en `cuaderno.js` está solo en el retrato grande de `Perfil`, el enlace hacia `/bitacora-c` en `archivo-11/index.html` está solo en el avatar de Wriothesley de las `01:59`, y las rutas `/bitacora-c` y `/api/logs/*` funcionan en `server/dev.js` y `vercel.json`.
+- Ejecuta `npm run check` y `npm run build` y confirma que ambos pasan sin errores.
 - Registra el resumen al final de `PENDING.md` con fecha y hora, sin hacer `git commit` ni `git push`.

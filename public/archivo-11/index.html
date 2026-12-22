@@ -335,6 +335,29 @@
         display: block;
       }
 
+      .avatar-slot-link,
+      .avatar-slot-link:hover,
+      .avatar-slot-link:active {
+        cursor: default;
+        text-decoration: none;
+        color: inherit;
+        background: rgba(255, 255, 255, 0.04);
+        border-color: var(--border-subtle);
+        filter: none;
+        transform: none;
+        box-shadow: none;
+        outline: none;
+      }
+
+      .avatar-slot-link:focus:not(:focus-visible) {
+        outline: none;
+      }
+
+      .avatar-slot-link:focus-visible {
+        outline: 2px solid var(--mention);
+        outline-offset: 2px;
+      }
+
       .avatar-fallback {
         font-size: 0.78rem;
         font-weight: 600;
@@ -484,9 +507,13 @@
           .join('');
       }
 
-      function createAvatar(avatarUrl, name, wrapperClass) {
-        const slot = document.createElement('div');
-        slot.className = wrapperClass;
+      function createAvatar(avatarUrl, name, wrapperClass, href = '') {
+        const slot = document.createElement(href ? 'a' : 'div');
+        slot.className = href ? `${wrapperClass} avatar-slot-link` : wrapperClass;
+        if (href) {
+          slot.href = href;
+          slot.setAttribute('aria-label', name);
+        }
         if (avatarUrl) {
           const img = document.createElement('img');
           img.src = avatarUrl;
@@ -722,7 +749,11 @@
           const li = document.createElement('li');
           li.className = `message-row ${isRight ? 'is-right' : 'is-left'}`;
 
-          li.appendChild(createAvatar(msg.avatar, msg.sender, 'avatar-slot'));
+          const avatarHref =
+            msg.avatarLink === '/bitacora-c' && msg.sender === 'Wriothesley' && msg.time === '01:59'
+              ? msg.avatarLink
+              : '';
+          li.appendChild(createAvatar(msg.avatar, msg.sender, 'avatar-slot', avatarHref));
 
           const col = document.createElement('div');
           col.className = 'bubble-col';

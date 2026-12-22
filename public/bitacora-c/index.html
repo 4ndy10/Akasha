@@ -1,0 +1,1417 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Bitácora C · Terminal Akasha</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap"
+    />
+    <style>
+      :root {
+        --bg: #000000;
+        --panel: #0b0d0e;
+        --border: rgba(255, 255, 255, 0.14);
+        --border-soft: rgba(255, 255, 255, 0.08);
+        --text: #e6e8ea;
+        --text-muted: #8a9299;
+        --accent: #c7d1d9;
+        --danger: #e06c6c;
+        --font-sans: 'Montserrat', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body {
+        overflow-x: hidden;
+      }
+
+      button,
+      input,
+      a {
+        font-family: inherit;
+        color: inherit;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .crt-overlay {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 40;
+        background:
+          repeating-linear-gradient(
+            to bottom,
+            rgba(0, 0, 0, 0) 0px,
+            rgba(0, 0, 0, 0) 2px,
+            rgba(0, 0, 0, 0.22) 2px,
+            rgba(0, 0, 0, 0.22) 4px
+          ),
+          radial-gradient(circle at 50% 50%, transparent 58%, rgba(0, 0, 0, 0.52) 100%);
+      }
+
+      .state-shell {
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 1.5rem;
+      }
+
+      .state-card {
+        width: min(100%, 400px);
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 1.65rem 1.45rem;
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72);
+      }
+
+      .state-card.is-centered {
+        text-align: center;
+      }
+
+      .state-eyebrow {
+        margin: 0 0 0.5rem;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .state-title {
+        margin: 0 0 0.55rem;
+        font-size: 1.08rem;
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .state-text {
+        margin: 0 0 1.2rem;
+        font-size: 0.88rem;
+        color: var(--text-muted);
+      }
+
+      .state-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.58rem 1.1rem;
+        border-radius: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: #171b1e;
+        color: var(--text);
+        font-family: var(--font-mono);
+        font-size: 0.84rem;
+        font-weight: 500;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color 140ms ease, border-color 140ms ease;
+      }
+
+      .state-btn:hover {
+        background: #22282d;
+        border-color: rgba(255, 255, 255, 0.36);
+      }
+
+      .state-btn:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+
+      .key-form {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .key-label {
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .key-input {
+        width: 100%;
+        padding: 0.65rem 0.8rem;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        background: #040506;
+        color: var(--text);
+        font-family: var(--font-mono);
+        font-size: 0.94rem;
+        letter-spacing: 0.06em;
+      }
+
+      .key-input:focus {
+        border-color: var(--accent);
+      }
+
+      .key-error {
+        margin: 0;
+        min-height: 1.15rem;
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--danger);
+      }
+
+      .key-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-top: 0.2rem;
+      }
+
+      .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.44rem 0.72rem;
+        border-radius: 4px;
+        border: 1px solid var(--border-soft);
+        background: transparent;
+        color: var(--text-muted);
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        text-decoration: none;
+        transition: color 140ms ease, border-color 140ms ease;
+      }
+
+      .back-link:hover {
+        color: var(--text);
+        border-color: var(--border);
+      }
+
+      /* Retro CRT Stage */
+      .stage-shell {
+        min-height: 100dvh;
+        width: 100%;
+        background: #000000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.1rem;
+        padding: max(0.85rem, env(safe-area-inset-top)) max(0.85rem, env(safe-area-inset-right))
+          max(1.1rem, env(safe-area-inset-bottom)) max(0.85rem, env(safe-area-inset-left));
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .crt-frame {
+        position: relative;
+        width: min(92vw, 72dvh, 512px);
+        aspect-ratio: 1 / 1;
+        background: #000000;
+        border: 2px solid #191919;
+        box-shadow: 0 0 0 1px #0d0d0d, 0 0 42px rgba(0, 0, 0, 0.9);
+        overflow: hidden;
+      }
+
+      .retro-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        background: #000000;
+      }
+
+      .crt-screen-lines {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0) 0px,
+          rgba(255, 255, 255, 0) 2px,
+          rgba(0, 0, 0, 0.28) 2px,
+          rgba(0, 0, 0, 0.28) 4px
+        );
+      }
+
+      .dpad {
+        display: grid;
+        grid-template-columns: repeat(3, 48px);
+        grid-template-rows: repeat(3, 44px);
+        gap: 6px;
+        touch-action: none;
+      }
+
+      .dpad[hidden] {
+        display: none;
+      }
+
+      .dpad-btn {
+        appearance: none;
+        margin: 0;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.05);
+        color: rgba(255, 255, 255, 0.72);
+        font-family: var(--font-mono);
+        font-size: 1rem;
+        line-height: 1;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .dpad-btn.is-pressed,
+      .dpad-btn:active {
+        background: rgba(255, 255, 255, 0.16);
+        border-color: rgba(255, 255, 255, 0.36);
+        color: #ffffff;
+      }
+
+      .dpad-up {
+        grid-column: 2;
+        grid-row: 1;
+      }
+
+      .dpad-left {
+        grid-column: 1;
+        grid-row: 2;
+      }
+
+      .dpad-right {
+        grid-column: 3;
+        grid-row: 2;
+      }
+
+      .dpad-down {
+        grid-column: 2;
+        grid-row: 3;
+      }
+
+      @media (max-width: 560px) {
+        .crt-frame {
+          width: min(94vw, 64dvh, 480px);
+        }
+
+        .dpad {
+          grid-template-columns: repeat(3, 54px);
+          grid-template-rows: repeat(3, 48px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <main class="state-shell">
+        <section class="state-card is-centered" aria-live="polite">
+          <p class="state-eyebrow">Terminal Akasha</p>
+          <p class="state-text" style="margin-bottom: 0">Verificando acceso…</p>
+        </section>
+      </main>
+    </div>
+    <div class="crt-overlay" aria-hidden="true"></div>
+
+    <script type="module">
+      const app = document.getElementById('app');
+
+      function renderNotice({ title, message, href, ctaLabel }) {
+        app.replaceChildren();
+
+        const main = document.createElement('main');
+        main.className = 'state-shell';
+
+        const card = document.createElement('section');
+        card.className = 'state-card is-centered';
+
+        const eyebrow = document.createElement('p');
+        eyebrow.className = 'state-eyebrow';
+        eyebrow.textContent = 'Terminal Akasha';
+
+        const heading = document.createElement('h1');
+        heading.className = 'state-title';
+        heading.textContent = title;
+
+        const text = document.createElement('p');
+        text.className = 'state-text';
+        text.textContent = message;
+
+        const link = document.createElement('a');
+        link.className = 'state-btn';
+        link.href = href;
+        link.textContent = ctaLabel;
+
+        card.append(eyebrow, heading, text, link);
+        main.appendChild(card);
+        app.appendChild(main);
+      }
+
+      function renderKeyGate() {
+        document.title = 'Bitácora C · Terminal Akasha';
+        app.replaceChildren();
+
+        const main = document.createElement('main');
+        main.className = 'state-shell';
+
+        const card = document.createElement('section');
+        card.className = 'state-card';
+
+        const eyebrow = document.createElement('p');
+        eyebrow.className = 'state-eyebrow';
+        eyebrow.textContent = 'Terminal Akasha · Bitácora C';
+
+        const title = document.createElement('h1');
+        title.className = 'state-title';
+        title.textContent = 'Registro bloqueado';
+
+        const text = document.createElement('p');
+        text.className = 'state-text';
+        text.textContent = 'Introduce la clave correspondiente para abrir este archivo.';
+
+        const form = document.createElement('form');
+        form.className = 'key-form';
+        form.noValidate = true;
+
+        const label = document.createElement('label');
+        label.className = 'key-label';
+        label.htmlFor = 'bitacora-key';
+        label.textContent = 'Clave';
+
+        const input = document.createElement('input');
+        input.id = 'bitacora-key';
+        input.name = 'key';
+        input.type = 'text';
+        input.className = 'key-input';
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.required = true;
+
+        const errorEl = document.createElement('p');
+        errorEl.className = 'key-error';
+        errorEl.setAttribute('aria-live', 'polite');
+
+        const actions = document.createElement('div');
+        actions.className = 'key-actions';
+
+        const backLink = document.createElement('a');
+        backLink.className = 'back-link';
+        backLink.href = '/archivo-11';
+        backLink.textContent = '← Volver';
+
+        const submitBtn = document.createElement('button');
+        submitBtn.type = 'submit';
+        submitBtn.className = 'state-btn';
+        submitBtn.textContent = 'Acceder';
+
+        actions.append(backLink, submitBtn);
+        form.append(label, input, errorEl, actions);
+        card.append(eyebrow, title, text, form);
+        main.appendChild(card);
+        app.appendChild(main);
+
+        input.focus();
+
+        form.addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          const key = input.value.trim();
+          if (!key) {
+            errorEl.textContent = 'Código incorrecto.';
+            input.focus();
+            return;
+          }
+
+          errorEl.textContent = '';
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Verificando…';
+
+          try {
+            const res = await fetch('/api/logs/bitacora-c', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+              },
+              body: JSON.stringify({ key }),
+            });
+            const data = await res.json().catch(() => null);
+            if (res.status === 401) {
+              renderNotice({
+                title: 'Acceso restringido',
+                message: data?.error || 'Inicia sesión para consultar este registro.',
+                href: '/',
+                ctaLabel: 'Volver',
+              });
+              return;
+            }
+            if (res.status === 403 && data?.error !== 'Código incorrecto.') {
+              renderNotice({
+                title: 'Registro restringido',
+                message: data?.error || 'Acceso no disponible.',
+                href: data?.code === 'NOT_OPEN_YET' ? '/' : '/archivo-11',
+                ctaLabel: 'Volver',
+              });
+              return;
+            }
+            if (!res.ok || !data || data.locked !== false || !data.config) {
+              errorEl.textContent = 'Código incorrecto.';
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Acceder';
+              input.focus();
+              input.select();
+              return;
+            }
+            mountStage(data.config);
+          } catch {
+            errorEl.textContent = 'No se pudo conectar con la terminal.';
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Acceder';
+          }
+        });
+      }
+
+      /* Crisp 5x7 pixel bitmap font for Atari-style HUD */
+      const GLYPHS = {
+        A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+        B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
+        C: ['01110', '10001', '10000', '10000', '10000', '10001', '01110'],
+        D: ['11100', '10010', '10001', '10001', '10001', '10010', '11100'],
+        E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+        F: ['11111', '10000', '10000', '11110', '10000', '10000', '10000'],
+        G: ['01110', '10001', '10000', '10111', '10001', '10001', '01110'],
+        H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+        I: ['11111', '00100', '00100', '00100', '00100', '00100', '11111'],
+        J: ['00111', '00010', '00010', '00010', '10010', '10010', '01100'],
+        K: ['10001', '10010', '10100', '11000', '10100', '10010', '10001'],
+        L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+        M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+        N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+        O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+        P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
+        Q: ['01110', '10001', '10001', '10001', '10101', '10010', '01101'],
+        R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+        S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+        T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+        U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
+        V: ['10001', '10001', '10001', '10001', '10001', '01010', '00100'],
+        W: ['10001', '10001', '10001', '10101', '10101', '11011', '10001'],
+        X: ['10001', '10001', '01010', '00100', '01010', '10001', '10001'],
+        Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
+        Z: ['11111', '00001', '00010', '00100', '01000', '10000', '11111'],
+        '0': ['01110', '10011', '10101', '10101', '11001', '10001', '01110'],
+        '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+        '2': ['01110', '10001', '00001', '00110', '01000', '10000', '11111'],
+        '3': ['11110', '00001', '00001', '01110', '00001', '00001', '11110'],
+        '4': ['00010', '00110', '01010', '10010', '11111', '00010', '00010'],
+        '5': ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+        '6': ['01110', '10000', '11110', '10001', '10001', '10001', '01110'],
+        '7': ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+        '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
+        '9': ['01110', '10001', '10001', '01111', '00001', '00001', '01110'],
+        '?': ['01110', '10001', '00010', '00100', '00100', '00000', '00100'],
+        '/': ['00001', '00010', '00010', '00100', '01000', '01000', '10000'],
+        ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000'],
+      };
+
+      function drawPixelText(ctx, str, x, y, scale, color, alpha = 1) {
+        const upper = String(str || '').toUpperCase();
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.fillStyle = color;
+        let cx = Math.round(x);
+        const cy = Math.round(y);
+        for (let i = 0; i < upper.length; i += 1) {
+          const ch = upper[i];
+          const rows = GLYPHS[ch] || GLYPHS[' '];
+          for (let r = 0; r < rows.length; r += 1) {
+            const row = rows[r];
+            for (let c = 0; c < row.length; c += 1) {
+              if (row[c] === '1') {
+                ctx.fillRect(cx + c * scale, cy + r * scale, scale, scale);
+              }
+            }
+          }
+          cx += 6 * scale;
+        }
+        ctx.restore();
+      }
+
+      function measurePixelText(str, scale) {
+        const len = String(str || '').length;
+        return len > 0 ? len * 6 * scale - scale : 0;
+      }
+
+      function mountStage(rawConfig) {
+        const cfg = {
+          phase1Title: String(rawConfig?.phase1Title || ''),
+          phase2Title: String(rawConfig?.phase2Title || ''),
+          giftsPerChildPerCycle: Math.max(1, Number(rawConfig?.giftsPerChildPerCycle) || 3),
+          reopenDelayMs: Math.max(500, Number(rawConfig?.reopenDelayMs) || 5000),
+          fireDurationMs: Math.max(1000, Number(rawConfig?.fireDurationMs) || 7500),
+          impactDurationMs: Math.max(80, Number(rawConfig?.impactDurationMs) || 220),
+          snowDurationMs: Math.max(1000, Number(rawConfig?.snowDurationMs) || 4000),
+          redirectTo: typeof rawConfig?.redirectTo === 'string' && rawConfig.redirectTo.startsWith('/')
+            ? rawConfig.redirectTo
+            : '/archivo-11',
+        };
+
+        document.title = 'Bitácora C · Terminal Akasha';
+        app.replaceChildren();
+
+        const main = document.createElement('main');
+        main.className = 'stage-shell';
+
+        const frame = document.createElement('div');
+        frame.className = 'crt-frame';
+
+        const canvas = document.createElement('canvas');
+        canvas.className = 'retro-canvas';
+        canvas.width = 256;
+        canvas.height = 256;
+        canvas.setAttribute('aria-label', 'Registro interactivo');
+
+        const scanlines = document.createElement('div');
+        scanlines.className = 'crt-screen-lines';
+        scanlines.setAttribute('aria-hidden', 'true');
+
+        frame.append(canvas, scanlines);
+
+        const dpad = document.createElement('div');
+        dpad.className = 'dpad';
+        dpad.setAttribute('role', 'group');
+        dpad.setAttribute('aria-label', 'Controles direccionales');
+
+        const dirs = [
+          { key: 'up', cls: 'dpad-up', label: '↑', aria: 'Arriba' },
+          { key: 'left', cls: 'dpad-left', label: '←', aria: 'Izquierda' },
+          { key: 'right', cls: 'dpad-right', label: '→', aria: 'Derecha' },
+          { key: 'down', cls: 'dpad-down', label: '↓', aria: 'Abajo' },
+        ];
+
+        const inputState = { up: false, down: false, left: false, right: false };
+        const dpadButtons = [];
+
+        for (const d of dirs) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `dpad-btn ${d.cls}`;
+          btn.textContent = d.label;
+          btn.setAttribute('aria-label', d.aria);
+          btn.dataset.dir = d.key;
+          dpadButtons.push(btn);
+          dpad.appendChild(btn);
+        }
+
+        main.append(frame, dpad);
+        app.appendChild(main);
+
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+
+        const ROOM = {
+          outerX: 16,
+          outerY: 32,
+          outerW: 224,
+          outerH: 216,
+          wall: 12,
+          minX: 28,
+          maxX: 228,
+          minY: 44,
+          maxY: 236,
+        };
+
+        const perCycle = cfg.giftsPerChildPerCycle;
+        const phase1Total = perCycle * 4;
+        const totalRequired = phase1Total * 2;
+
+        const spots = [
+          {
+            id: 0,
+            figX: 38,
+            figY: 54,
+            layX: 36,
+            layY: 62,
+            boxX: 66,
+            boxY: 58,
+            shirt: '#3e5c76',
+            hair: '#3b281c',
+            cycleCount: 0,
+            open: true,
+            reopenAt: 0,
+            flashUntil: 0,
+          },
+          {
+            id: 1,
+            figX: 204,
+            figY: 54,
+            layX: 198,
+            layY: 62,
+            boxX: 174,
+            boxY: 58,
+            shirt: '#7a5c32',
+            hair: '#241a14',
+            cycleCount: 0,
+            open: true,
+            reopenAt: 0,
+            flashUntil: 0,
+          },
+          {
+            id: 2,
+            figX: 38,
+            figY: 204,
+            layX: 36,
+            layY: 206,
+            boxX: 66,
+            boxY: 208,
+            shirt: '#2e665c',
+            hair: '#4a3525',
+            cycleCount: 0,
+            open: true,
+            reopenAt: 0,
+            flashUntil: 0,
+          },
+          {
+            id: 3,
+            figX: 204,
+            figY: 204,
+            layX: 198,
+            layY: 206,
+            boxX: 174,
+            boxY: 208,
+            shirt: '#6e3b4e',
+            hair: '#2b201b',
+            cycleCount: 0,
+            open: true,
+            reopenAt: 0,
+            flashUntil: 0,
+          },
+        ];
+
+        const actor = {
+          x: 128,
+          y: 140,
+          speed: 46,
+          walkTimer: 0,
+          frame: 0,
+          facing: 1,
+        };
+
+        let phase = 1;
+        let delivered = 0;
+        let finaleActive = false;
+        let finaleStartMs = 0;
+        let redirected = false;
+
+        function clearInputs() {
+          inputState.up = false;
+          inputState.down = false;
+          inputState.left = false;
+          inputState.right = false;
+          for (const btn of dpadButtons) {
+            btn.classList.remove('is-pressed');
+          }
+        }
+
+        function lockAllInputsForFinale() {
+          clearInputs();
+          dpad.hidden = true;
+          dpad.setAttribute('aria-hidden', 'true');
+          for (const btn of dpadButtons) {
+            btn.disabled = true;
+            btn.tabIndex = -1;
+          }
+          if (document.activeElement && typeof document.activeElement.blur === 'function') {
+            document.activeElement.blur();
+          }
+        }
+
+        const keyToDir = {
+          ArrowUp: 'up',
+          KeyW: 'up',
+          w: 'up',
+          W: 'up',
+          ArrowDown: 'down',
+          KeyS: 'down',
+          s: 'down',
+          S: 'down',
+          ArrowLeft: 'left',
+          KeyA: 'left',
+          a: 'left',
+          A: 'left',
+          ArrowRight: 'right',
+          KeyD: 'right',
+          d: 'right',
+          D: 'right',
+        };
+
+        window.addEventListener(
+          'keydown',
+          (ev) => {
+            if (finaleActive) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              return;
+            }
+            if (ev.key.startsWith('Arrow')) {
+              ev.preventDefault();
+            }
+            const dir = keyToDir[ev.code] || keyToDir[ev.key];
+            if (dir) inputState[dir] = true;
+          },
+          { capture: true },
+        );
+
+        window.addEventListener(
+          'keyup',
+          (ev) => {
+            if (finaleActive) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              return;
+            }
+            const dir = keyToDir[ev.code] || keyToDir[ev.key];
+            if (dir) inputState[dir] = false;
+          },
+          { capture: true },
+        );
+
+        window.addEventListener('blur', clearInputs);
+
+        for (const btn of dpadButtons) {
+          const dir = btn.dataset.dir;
+          const press = (ev) => {
+            if (finaleActive) {
+              ev.preventDefault();
+              return;
+            }
+            ev.preventDefault();
+            inputState[dir] = true;
+            btn.classList.add('is-pressed');
+          };
+          const release = (ev) => {
+            if (finaleActive) return;
+            ev.preventDefault();
+            inputState[dir] = false;
+            btn.classList.remove('is-pressed');
+          };
+          btn.addEventListener('pointerdown', press);
+          btn.addEventListener('pointerup', release);
+          btn.addEventListener('pointercancel', release);
+          btn.addEventListener('pointerleave', release);
+        }
+
+        function drawRoomBase(floorHex, seamHex, grainHex, charred = false) {
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, 256, 256);
+
+          // Outer dark wooden cabin beams
+          const wallOuter = charred ? '#21140d' : '#2b1b12';
+          const wallInner = charred ? '#2c1a11' : '#3a2417';
+          const beamLine = charred ? '#140b07' : '#1b100a';
+          const postColor = charred ? '#352015' : '#472c1c';
+
+          ctx.fillStyle = wallOuter;
+          ctx.fillRect(ROOM.outerX, ROOM.outerY, ROOM.outerW, ROOM.outerH);
+
+          // Inner beam bevel
+          ctx.fillStyle = wallInner;
+          ctx.fillRect(ROOM.outerX + 2, ROOM.outerY + 2, ROOM.outerW - 4, ROOM.outerH - 4);
+          ctx.fillStyle = wallOuter;
+          ctx.fillRect(ROOM.outerX + 5, ROOM.outerY + 5, ROOM.outerW - 10, ROOM.outerH - 10);
+
+          // Horizontal & vertical log seams on walls
+          ctx.fillStyle = beamLine;
+          for (let x = ROOM.outerX + 16; x < ROOM.outerX + ROOM.outerW - 12; x += 28) {
+            ctx.fillRect(x, ROOM.outerY, 2, ROOM.wall);
+            ctx.fillRect(x + 12, ROOM.maxY, 2, ROOM.wall);
+          }
+          for (let y = ROOM.outerY + 18; y < ROOM.outerY + ROOM.outerH - 12; y += 26) {
+            ctx.fillRect(ROOM.outerX, y, ROOM.wall, 2);
+            ctx.fillRect(ROOM.maxX, y + 8, ROOM.wall, 2);
+          }
+
+          // Corner timber posts
+          ctx.fillStyle = postColor;
+          ctx.fillRect(ROOM.outerX, ROOM.outerY, ROOM.wall, ROOM.wall);
+          ctx.fillRect(ROOM.maxX, ROOM.outerY, ROOM.wall, ROOM.wall);
+          ctx.fillRect(ROOM.outerX, ROOM.maxY, ROOM.wall, ROOM.wall);
+          ctx.fillRect(ROOM.maxX, ROOM.maxY, ROOM.wall, ROOM.wall);
+
+          // Interior floor
+          const floorW = ROOM.maxX - ROOM.minX;
+          const floorH = ROOM.maxY - ROOM.minY;
+          ctx.fillStyle = floorHex;
+          ctx.fillRect(ROOM.minX, ROOM.minY, floorW, floorH);
+
+          // Horizontal wooden planks
+          ctx.fillStyle = seamHex;
+          for (let y = ROOM.minY + 12; y < ROOM.maxY; y += 12) {
+            ctx.fillRect(ROOM.minX, y, floorW, 1);
+          }
+          // Subtle staggered plank joints
+          ctx.fillStyle = grainHex;
+          let rowIdx = 0;
+          for (let y = ROOM.minY; y < ROOM.maxY; y += 12) {
+            const offset = (rowIdx % 3) * 26 + 22;
+            for (let x = ROOM.minX + offset; x < ROOM.maxX - 8; x += 64) {
+              ctx.fillRect(x, y + 1, 1, 11);
+            }
+            rowIdx += 1;
+          }
+
+          // Inner wall shadow rim
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+          ctx.fillRect(ROOM.minX, ROOM.minY, floorW, 2);
+          ctx.fillRect(ROOM.minX, ROOM.minY, 2, floorH);
+        }
+
+        function drawStandingFigure(x, y, shirt, hair) {
+          const px = Math.round(x);
+          const py = Math.round(y);
+          // Hair
+          ctx.fillStyle = hair;
+          ctx.fillRect(px + 2, py, 10, 3);
+          ctx.fillRect(px + 1, py + 2, 2, 4);
+          ctx.fillRect(px + 11, py + 2, 2, 4);
+          // Head
+          ctx.fillStyle = '#d4b89c';
+          ctx.fillRect(px + 3, py + 2, 8, 7);
+          // Atari dark eyes
+          ctx.fillStyle = '#111111';
+          ctx.fillRect(px + 4, py + 4, 2, 2);
+          ctx.fillRect(px + 8, py + 4, 2, 2);
+          // Shirt / torso
+          ctx.fillStyle = shirt;
+          ctx.fillRect(px + 2, py + 9, 10, 6);
+          ctx.fillStyle = '#d4b89c';
+          ctx.fillRect(px + 1, py + 10, 1, 4);
+          ctx.fillRect(px + 12, py + 10, 1, 4);
+          // Pants & shoes
+          ctx.fillStyle = '#1e2229';
+          ctx.fillRect(px + 3, py + 15, 3, 3);
+          ctx.fillRect(px + 8, py + 15, 3, 3);
+        }
+
+        function drawFallenFigure(x, y, shirt, hair, stainOuter, stainInner) {
+          const px = Math.round(x);
+          const py = Math.round(y);
+
+          // Pixelated dark reddish stain beneath the figure
+          ctx.fillStyle = stainOuter;
+          ctx.fillRect(px - 3, py + 1, 24, 10);
+          ctx.fillRect(px - 1, py - 1, 20, 14);
+          ctx.fillRect(px + 2, py - 2, 13, 16);
+          ctx.fillStyle = stainInner;
+          ctx.fillRect(px, py + 2, 18, 8);
+          ctx.fillRect(px + 3, py, 12, 11);
+
+          // Horizontal fallen figure
+          // Head (left side)
+          ctx.fillStyle = hair;
+          ctx.fillRect(px, py + 2, 3, 6);
+          ctx.fillStyle = '#c8aa8d';
+          ctx.fillRect(px + 2, py + 2, 6, 6);
+          ctx.fillStyle = '#111111';
+          ctx.fillRect(px + 4, py + 3, 1, 2);
+          ctx.fillRect(px + 4, py + 6, 1, 1);
+          // Torso
+          ctx.fillStyle = shirt;
+          ctx.fillRect(px + 8, py + 1, 7, 8);
+          // Arms
+          ctx.fillStyle = '#c8aa8d';
+          ctx.fillRect(px + 9, py, 4, 1);
+          ctx.fillRect(px + 10, py + 9, 4, 1);
+          // Legs
+          ctx.fillStyle = '#1a1d24';
+          ctx.fillRect(px + 15, py + 2, 4, 2);
+          ctx.fillRect(px + 15, py + 6, 4, 2);
+        }
+
+        function drawBox(spot, now) {
+          const x = Math.round(spot.boxX);
+          const y = Math.round(spot.boxY);
+
+          if (spot.open) {
+            // Propped open lid behind box
+            ctx.fillStyle = '#a82626';
+            ctx.fillRect(x, y - 4, 16, 4);
+            ctx.fillStyle = '#e0b341';
+            ctx.fillRect(x + 7, y - 4, 2, 4);
+            // Dark open interior slot
+            ctx.fillStyle = '#120806';
+            ctx.fillRect(x + 2, y, 12, 3);
+            // Box body
+            ctx.fillStyle = '#b82d2d';
+            ctx.fillRect(x + 1, y + 3, 14, 10);
+            ctx.fillStyle = '#e0b341';
+            ctx.fillRect(x + 7, y + 3, 2, 10);
+            ctx.fillRect(x + 1, y + 7, 14, 2);
+
+            // Subtle blinking pixel cue above open box
+            if (Math.floor(now / 420) % 2 === 0) {
+              ctx.fillStyle = '#f2d16b';
+              ctx.fillRect(x + 7, y - 7, 2, 2);
+            }
+          } else {
+            // Closed muted parcel with lid and bow
+            ctx.fillStyle = '#5c2020';
+            ctx.fillRect(x + 1, y + 3, 14, 10);
+            ctx.fillStyle = '#6e2828';
+            ctx.fillRect(x, y + 1, 16, 3);
+            ctx.fillStyle = '#997c33';
+            ctx.fillRect(x + 7, y + 1, 2, 12);
+            ctx.fillRect(x + 1, y + 7, 14, 2);
+            ctx.fillRect(x + 5, y - 1, 2, 2);
+            ctx.fillRect(x + 9, y - 1, 2, 2);
+          }
+
+          if (spot.flashUntil > now) {
+            ctx.fillStyle = '#fff3c4';
+            ctx.fillRect(x + 6, y - 6, 4, 2);
+            ctx.fillRect(x + 7, y - 7, 2, 4);
+          }
+        }
+
+        function drawActor() {
+          const px = Math.round(actor.x - 7);
+          const py = Math.round(actor.y - 10);
+          const stride = actor.frame === 1 ? 1 : 0;
+
+          // Pointed hat
+          ctx.fillStyle = '#2a6f3d';
+          ctx.fillRect(px + 6, py, 3, 2);
+          ctx.fillRect(px + 4, py + 2, 6, 2);
+          ctx.fillRect(px + 3, py + 4, 8, 2);
+          // Hat trim
+          ctx.fillStyle = '#d9d3c3';
+          ctx.fillRect(px + 2, py + 5, 10, 2);
+          // Pointed ears
+          ctx.fillStyle = '#dec2a4';
+          ctx.fillRect(px + 1, py + 8, 2, 2);
+          ctx.fillRect(px + 11, py + 8, 2, 2);
+          // Face
+          ctx.fillRect(px + 3, py + 7, 8, 5);
+          ctx.fillStyle = '#111111';
+          ctx.fillRect(px + 4, py + 8, 2, 2);
+          ctx.fillRect(px + 8, py + 8, 2, 2);
+          // Green tunic & dark belt
+          ctx.fillStyle = '#256035';
+          ctx.fillRect(px + 3, py + 12, 8, 5);
+          ctx.fillStyle = '#1a120d';
+          ctx.fillRect(px + 3, py + 15, 8, 1);
+          ctx.fillStyle = '#d6b24c';
+          ctx.fillRect(px + 6, py + 15, 2, 1);
+          // Small parcel held at side
+          ctx.fillStyle = '#a82929';
+          const handX = actor.facing >= 0 ? px + 11 : px;
+          ctx.fillRect(handX, py + 12, 3, 4);
+          ctx.fillStyle = '#e0b341';
+          ctx.fillRect(handX + 1, py + 12, 1, 4);
+          // Legs / boots (2-frame stride)
+          ctx.fillStyle = '#3b2416';
+          ctx.fillRect(px + 4, py + 17 + stride, 2, 3 - stride);
+          ctx.fillRect(px + 8, py + 17 + (1 - stride), 2, 3 - (1 - stride));
+        }
+
+        function drawHud() {
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, 256, 28);
+
+          const scale = 2;
+          if (phase === 1) {
+            const titleW = measurePixelText(cfg.phase1Title, scale);
+            const titleX = Math.max(8, Math.floor((208 - titleW) / 2));
+            drawPixelText(ctx, cfg.phase1Title, titleX, 7, scale, '#d8dde0', 1);
+          } else {
+            const qIndex = cfg.phase2Title.indexOf('?');
+            const titleW = measurePixelText(cfg.phase2Title, scale);
+            const titleX = Math.max(8, Math.floor((208 - titleW) / 2));
+            if (qIndex === -1) {
+              drawPixelText(ctx, cfg.phase2Title, titleX, 7, scale, '#d8dde0', 1);
+            } else {
+              const prefix = cfg.phase2Title.slice(0, qIndex);
+              const suffix = cfg.phase2Title.slice(qIndex + 1);
+              const progress = Math.max(0, Math.min(1, (delivered - phase1Total) / phase1Total));
+              const qAlpha = 0.08 + progress * 0.92;
+              drawPixelText(ctx, prefix, titleX, 7, scale, '#d8dde0', 1);
+              const qX = titleX + prefix.length * 6 * scale;
+              drawPixelText(ctx, '?', qX, 7, scale, '#e6ecee', qAlpha);
+              if (suffix) {
+                drawPixelText(ctx, suffix, qX + 6 * scale, 7, scale, '#d8dde0', 1);
+              }
+            }
+          }
+
+          const counterText = `${String(delivered).padStart(2, '0')}/${String(totalRequired).padStart(2, '0')}`;
+          const counterW = measurePixelText(counterText, 1);
+          drawPixelText(ctx, counterText, 246 - counterW, 11, 1, '#9ca6ad', 1);
+        }
+
+        function drawFlame(x, y, tick, seed) {
+          const f = (tick + seed) % 3;
+          const px = Math.round(x);
+          const py = Math.round(y);
+          // Outer red glow
+          ctx.fillStyle = '#b5140c';
+          ctx.fillRect(px + 1, py + 4, 8, 6);
+          ctx.fillRect(px + 2, py + 2 - (f === 1 ? 1 : 0), 6, 4);
+          ctx.fillRect(px + (f === 2 ? 4 : 3), py - (f === 0 ? 1 : 0), 3, 3);
+          // Mid orange flame
+          ctx.fillStyle = '#e86a0c';
+          ctx.fillRect(px + 2, py + 5, 6, 5);
+          ctx.fillRect(px + 3, py + 2 + (f === 2 ? 1 : 0), 4, 4);
+          // Inner yellow core
+          ctx.fillStyle = f === 1 ? '#ffd166' : '#ffba08';
+          ctx.fillRect(px + 3, py + 7, 4, 3);
+          ctx.fillRect(px + 4, py + 5, 2, 2);
+        }
+
+        // Small low-opacity purple horned silhouette tucked beside the dark corner beam
+        function drawCornerMark(x, y) {
+          const pattern = [
+            '00100000',
+            '01010000',
+            '00111000',
+            '01111100',
+            '01111100',
+            '00111000',
+            '01010100',
+            '00000000',
+          ];
+          ctx.save();
+          ctx.globalAlpha = 0.3;
+          for (let r = 0; r < pattern.length; r += 1) {
+            const row = pattern[r];
+            for (let c = 0; c < row.length; c += 1) {
+              if (row[c] === '1') {
+                ctx.fillStyle = r < 2 || r === 6 ? '#4a1d75' : '#6b2fa0';
+                ctx.fillRect(x + c, y + r, 1, 1);
+              }
+            }
+          }
+          ctx.restore();
+        }
+
+        const perimeterFlames = [
+          { x: 34, y: 34, s: 0 },
+          { x: 64, y: 33, s: 1 },
+          { x: 96, y: 35, s: 2 },
+          { x: 132, y: 33, s: 0 },
+          { x: 168, y: 34, s: 1 },
+          { x: 204, y: 34, s: 2 },
+          { x: 20, y: 86, s: 1 },
+          { x: 22, y: 128, s: 2 },
+          { x: 20, y: 170, s: 0 },
+          { x: 226, y: 84, s: 2 },
+          { x: 224, y: 126, s: 0 },
+          { x: 226, y: 164, s: 1 },
+          { x: 40, y: 232, s: 1 },
+          { x: 80, y: 234, s: 0 },
+          { x: 122, y: 233, s: 2 },
+          { x: 162, y: 234, s: 1 },
+        ];
+
+        function drawFireScene(elapsed) {
+          drawRoomBase('#1b100a', '#120a06', '#160d08', true);
+
+          for (const s of spots) {
+            drawFallenFigure(s.layX, s.layY, s.shirt, s.hair, '#7a1414', '#991b1b');
+          }
+
+          // Hidden dark-purple mark tucked right against the dark bottom-right inner beams
+          drawCornerMark(218, 226);
+
+          const fireTick = Math.floor(elapsed / 110);
+          for (const fl of perimeterFlames) {
+            drawFlame(fl.x, fl.y, fireTick, fl.s);
+          }
+
+          // Subtle warm flicker haze along top/left edges only (keeps bottom-right corner unobstructed)
+          ctx.save();
+          ctx.globalAlpha = 0.05 + (fireTick % 2) * 0.03;
+          ctx.fillStyle = '#ff4d00';
+          ctx.fillRect(ROOM.minX, ROOM.minY, 176, 168);
+          ctx.restore();
+        }
+
+        function drawStaticFrame(elapsed) {
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, 256, 256);
+
+          let seed = (Math.floor(elapsed / 28) * 1664525 + 1013904223) >>> 0;
+          const nextRand = () => {
+            seed = (seed * 1664525 + 1013904223) >>> 0;
+            return seed / 4294967296;
+          };
+
+          for (let y = 0; y < 256; y += 4) {
+            const roll = nextRand();
+            if (roll < 0.42) {
+              ctx.fillStyle = roll < 0.16 ? '#c81414' : '#850d0d';
+              ctx.fillRect(0, y, 256, 3);
+            } else if (roll < 0.62) {
+              ctx.fillStyle = '#180404';
+              ctx.fillRect(0, y, 256, 4);
+            }
+            // Horizontal glitch tears
+            const segs = 2 + Math.floor(nextRand() * 4);
+            for (let i = 0; i < segs; i += 1) {
+              const sx = Math.floor(nextRand() * 240);
+              const sw = 10 + Math.floor(nextRand() * 68);
+              ctx.fillStyle = nextRand() < 0.55 ? '#df1e1e' : '#000000';
+              ctx.fillRect(sx, y, sw, 2);
+            }
+          }
+        }
+
+        const snowStars = [
+          [22, 18], [54, 34], [88, 14], [122, 26], [164, 16],
+          [198, 30], [232, 20], [42, 62], [108, 52], [178, 58], [218, 66],
+        ];
+
+        function drawWinterScene(elapsed) {
+          // Dark night sky
+          ctx.fillStyle = '#05070d';
+          ctx.fillRect(0, 0, 256, 126);
+          ctx.fillStyle = '#090d18';
+          ctx.fillRect(0, 88, 256, 38);
+
+          // Sparse distant pixel stars
+          for (let i = 0; i < snowStars.length; i += 1) {
+            const [sx, sy] = snowStars[i];
+            ctx.fillStyle = i % 2 === 0 ? '#8e9bb0' : '#586375';
+            ctx.fillRect(sx, sy, 2, 2);
+          }
+
+          // Distant dark treeline silhouettes on horizon
+          ctx.fillStyle = '#0d1320';
+          const trees = [12, 34, 62, 190, 214, 236];
+          for (const tx of trees) {
+            ctx.fillRect(tx + 5, 102, 2, 24);
+            ctx.fillRect(tx + 3, 106, 6, 16);
+            ctx.fillRect(tx + 1, 112, 10, 14);
+          }
+
+          // Pixelated snow ground
+          ctx.fillStyle = '#d6dbe0';
+          ctx.fillRect(0, 126, 256, 130);
+          ctx.fillStyle = '#c5ccd4';
+          ctx.fillRect(0, 126, 256, 6);
+          ctx.fillRect(14, 152, 68, 4);
+          ctx.fillRect(164, 144, 78, 5);
+          ctx.fillRect(36, 224, 96, 6);
+          ctx.fillStyle = '#adb5bd';
+          ctx.fillRect(0, 126, 256, 2);
+          ctx.fillRect(18, 194, 46, 3);
+          ctx.fillRect(184, 210, 54, 4);
+          ctx.fillRect(102, 240, 82, 4);
+
+          // Single child lying in the snow over a reddish stain
+          drawFallenFigure(118, 178, '#3e5c76', '#3b281c', '#8f1111', '#b01818');
+
+          // Slow drifting pixel snowflakes
+          const t = elapsed / 1000;
+          ctx.fillStyle = '#eef2f5';
+          for (let i = 0; i < 20; i += 1) {
+            const fx = Math.floor(((i * 37 + t * (8 + (i % 5) * 2)) % 256 + 256) % 256);
+            const fy = Math.floor((i * 29 + t * (16 + (i % 4) * 5)) % 256);
+            ctx.fillRect(fx, fy, 2, 2);
+          }
+        }
+
+        let lastTime = performance.now();
+
+        function tick(now) {
+          const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+          lastTime = now;
+
+          if (!finaleActive) {
+            // Reopen boxes whose cooldown finished
+            for (const s of spots) {
+              if (!s.open && s.reopenAt > 0 && now >= s.reopenAt && s.cycleCount < perCycle) {
+                s.open = true;
+                s.reopenAt = 0;
+              }
+            }
+
+            // Player movement
+            let dx = 0;
+            let dy = 0;
+            if (inputState.left) dx -= 1;
+            if (inputState.right) dx += 1;
+            if (inputState.up) dy -= 1;
+            if (inputState.down) dy += 1;
+
+            if (dx !== 0 || dy !== 0) {
+              if (dx !== 0 && dy !== 0) {
+                dx *= Math.SQRT1_2;
+                dy *= Math.SQRT1_2;
+              }
+              if (dx < 0) actor.facing = -1;
+              else if (dx > 0) actor.facing = 1;
+
+              actor.x += dx * actor.speed * dt;
+              actor.y += dy * actor.speed * dt;
+
+              // Cabin wall bounds
+              actor.x = Math.max(ROOM.minX + 9, Math.min(ROOM.maxX - 9, actor.x));
+              actor.y = Math.max(ROOM.minY + 12, Math.min(ROOM.maxY - 11, actor.y));
+
+              actor.walkTimer += dt;
+              if (actor.walkTimer >= 0.24) {
+                actor.walkTimer = 0;
+                actor.frame = actor.frame === 0 ? 1 : 0;
+              }
+            } else {
+              actor.frame = 0;
+              actor.walkTimer = 0;
+            }
+
+            // Proximity auto-delivery on open boxes
+            for (const s of spots) {
+              if (!s.open) continue;
+              const bx = s.boxX + 8;
+              const by = s.boxY + 7;
+              const dist = Math.hypot(actor.x - bx, actor.y - by);
+              if (dist <= 20) {
+                s.open = false;
+                s.cycleCount += 1;
+                s.flashUntil = now + 320;
+                delivered += 1;
+
+                if (s.cycleCount < perCycle) {
+                  s.reopenAt = now + cfg.reopenDelayMs;
+                } else {
+                  s.reopenAt = 0;
+                }
+
+                if (phase === 1 && delivered >= phase1Total) {
+                  phase = 2;
+                  for (const sp of spots) {
+                    sp.cycleCount = 0;
+                    sp.open = true;
+                    sp.reopenAt = 0;
+                  }
+                } else if (delivered >= totalRequired) {
+                  finaleActive = true;
+                  finaleStartMs = now;
+                  lockAllInputsForFinale();
+                }
+                break;
+              }
+            }
+
+            // Render active gameplay frame
+            if (phase === 1) {
+              drawRoomBase('#1a0f09', '#120a06', '#150c07', false);
+            } else {
+              drawRoomBase('#2e1c12', '#20130c', '#26170f', false);
+            }
+
+            for (const s of spots) {
+              drawStandingFigure(s.figX, s.figY, s.shirt, s.hair);
+              drawBox(s, now);
+            }
+            drawActor();
+            drawHud();
+          } else {
+            const elapsed = now - finaleStartMs;
+            const impactEnd = cfg.fireDurationMs + cfg.impactDurationMs;
+            const snowEnd = impactEnd + cfg.snowDurationMs;
+
+            if (elapsed < cfg.fireDurationMs) {
+              drawFireScene(elapsed);
+            } else if (elapsed < impactEnd) {
+              drawStaticFrame(elapsed - cfg.fireDurationMs);
+            } else if (elapsed < snowEnd) {
+              drawWinterScene(elapsed - impactEnd);
+            } else {
+              drawWinterScene(cfg.snowDurationMs);
+              if (!redirected) {
+                redirected = true;
+                window.location.replace(cfg.redirectTo);
+              }
+              return;
+            }
+          }
+
+          window.requestAnimationFrame(tick);
+        }
+
+        window.requestAnimationFrame(tick);
+      }
+
+      async function boot() {
+        try {
+          const res = await fetch('/api/logs/bitacora-c', {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' },
+          });
+          const data = await res.json().catch(() => null);
+          if (res.status === 401) {
+            renderNotice({
+              title: 'Acceso restringido',
+              message: data?.error || 'Inicia sesión para consultar este registro.',
+              href: '/',
+              ctaLabel: 'Volver al inicio',
+            });
+            return;
+          }
+          if (res.status === 403 || !res.ok || !data) {
+            renderNotice({
+              title: 'Registro restringido',
+              message: data?.error || 'Acceso no disponible.',
+              href: data?.code === 'NOT_OPEN_YET' ? '/' : '/archivo-11',
+              ctaLabel: 'Volver',
+            });
+            return;
+          }
+          if (data.locked) {
+            renderKeyGate();
+          } else if (data.config) {
+            mountStage(data.config);
+          } else {
+            renderKeyGate();
+          }
+        } catch {
+          renderNotice({
+            title: 'Error de conexión',
+            message: 'No se pudo conectar con la Terminal Akasha.',
+            href: '/archivo-11',
+            ctaLabel: 'Volver',
+          });
+        }
+      }
+
+      boot();
+    </script>
+  </body>
+</html>

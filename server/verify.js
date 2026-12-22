@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
+import zlib from 'node:zlib';
 import authRouter, { handleLogin as authLoginFn } from '../api/auth/[action].js';
 import caseRouter from '../api/case/[action].js';
 import loginAliasHandler from '../api/login.js';
@@ -27,6 +28,8 @@ const stateHandler = routeTo(caseRouter, '/api/case/state');
 const akashaChatHandler = routeTo(logsRouter, '/api/logs/akasha-chat');
 const archivo11Handler = routeTo(logsRouter, '/api/logs/archivo-11');
 const boletinCodeHandler = routeTo(logsRouter, '/api/logs/boletin-code');
+const perfilMuestraHandler = routeTo(logsRouter, '/api/logs/perfil-muestra');
+const bitacoraCHandler = routeTo(logsRouter, '/api/logs/bitacora-c');
 const accountsStatusHandler = routeTo(staffRouter, '/api/staff/accounts-status');
 const resetPasswordHandler = routeTo(staffRouter, '/api/staff/reset-password');
 const staffTicketsHandler = routeTo(staffRouter, '/api/staff/tickets');
@@ -265,9 +268,10 @@ assert.ok(
   apiJsFiles.length <= 12,
   `Vercel Hobby limit exceeded: found ${apiJsFiles.length} serverless functions in api/ (max 12)`,
 );
-assert.ok(
-  apiJsFiles.length <= 9,
-  `Expected consolidated api/ to stay at <= 9 functions, found ${apiJsFiles.length}`,
+assert.equal(
+  apiJsFiles.length,
+  6,
+  `Expected strictly 6 serverless functions in api/, found ${apiJsFiles.length}`,
 );
 for (const endpointFile of [
   'api/auth/[action].js',
@@ -279,10 +283,12 @@ for (const endpointFile of [
   'server/data/akasha_chat.json',
   'server/data/archivo_11_meta.json',
   'server/data/archivo_11_chat.json',
+  'server/data/bitacora_c_meta.json',
   'server/lib/passwordStore.js',
   'server/lib/ticketStore.js',
   'public/registro-akasha/index.html',
   'public/archivo-11/index.html',
+  'public/bitacora-c/index.html',
 ]) {
   assert.ok(fs.existsSync(endpointFile), `Missing required server/API file: ${endpointFile}`);
 }
@@ -464,8 +470,14 @@ assert.ok(
     ) &&
     vercelCfg.rewrites.some(
       (r) => r.source === '/archivo-11' && r.destination === '/archivo-11/index.html',
+    ) &&
+    vercelCfg.rewrites.some(
+      (r) => r.source === '/bitacora-c' && r.destination === '/bitacora-c/index.html',
+    ) &&
+    vercelCfg.rewrites.some(
+      (r) => r.source === '/bitacora-c/' && r.destination === '/bitacora-c/index.html',
     ),
-  'vercel.json must rewrite /registro-akasha and /archivo-11 to their index.html files',
+  'vercel.json must rewrite /registro-akasha, /archivo-11, and /bitacora-c to their index.html files',
 );
 for (const rw of vercelCfg.rewrites || []) {
   assert.equal(
@@ -478,10 +490,13 @@ const secretFilesForbiddenInDist = new Set([
   'akasha_chat.json',
   'archivo_11_meta.json',
   'archivo_11_chat.json',
+  'bitacora_c_meta.json',
 ]);
 const secretBinaryPrefix = '01001011 01100101 01110010';
 const archivo11DialogueSpoilerRe =
   /sermón de tres párrafos|pequeño grinch oficial|jodiendo el inventario|No me importa el pizarrón|Última sincronización:\s*14\/12\/2032 02:04/i;
+const bitacoraCForbiddenRe =
+  /bitacora_c_meta\.json|CENIZA|XVMRAZ|#?58564D|#?52415A|onikabuto|escarabajo|\bitto\b/i;
 for (const checkDir of ['src', 'public', 'dist']) {
   if (!fs.existsSync(checkDir)) continue;
   for (const entry of fs.readdirSync(checkDir, { recursive: true, withFileTypes: true })) {
@@ -511,6 +526,11 @@ for (const checkDir of ['src', 'public', 'dist']) {
         false,
         `Archivo 11 dialogue spoiler must not exist in ${full}`,
       );
+      assert.equal(
+        bitacoraCForbiddenRe.test(content),
+        false,
+        `Bitácora C secret/spoiler token must not exist in ${full}`,
+      );
     }
   }
 }
@@ -522,6 +542,30 @@ assert.equal(
   'public/archivo-11/index.html must not contain provisional/pending banner text',
 );
 assert.ok(publicArchivo11Src.includes('chat.systemFooter'), 'public/archivo-11/index.html must render chat.systemFooter');
+assert.ok(
+  publicArchivo11Src.includes("msg.avatarLink === '/bitacora-c' && msg.sender === 'Wriothesley' && msg.time === '01:59'"),
+  'public/archivo-11/index.html must restrict the /bitacora-c avatar link strictly to Wriothesley at 01:59',
+);
+assert.ok(
+  publicArchivo11Src.includes('.avatar-slot-link') && publicArchivo11Src.includes('cursor: default'),
+  'public/archivo-11/index.html hidden avatar link must remain visually discreet (cursor: default)',
+);
+const publicBitacoraCSrc = fs.readFileSync('public/bitacora-c/index.html', 'utf8');
+assert.equal(/innerHTML/i.test(publicBitacoraCSrc), false, 'public/bitacora-c/index.html must not use innerHTML');
+assert.equal(
+  /AudioContext|webkitAudioContext|<audio/i.test(publicBitacoraCSrc),
+  false,
+  'public/bitacora-c/index.html must contain zero audio APIs or elements',
+);
+assert.equal(
+  /GIVE GIFTS|saltar animación|omitir animación|btn-skip|data-skip/i.test(publicBitacoraCSrc),
+  false,
+  'public/bitacora-c/index.html must not hardcode game titles or skip-animation controls',
+);
+assert.ok(
+  publicBitacoraCSrc.includes('/api/logs/bitacora-c') && publicBitacoraCSrc.includes('window.location.replace'),
+  'public/bitacora-c/index.html must query /api/logs/bitacora-c and redirect automatically at finale end',
+);
 if (fs.existsSync('dist')) {
   const distChatHtml = path.join('dist', 'registro-akasha', 'index.html');
   if (fs.existsSync(distChatHtml)) {
@@ -540,6 +584,15 @@ if (fs.existsSync('dist')) {
       /Blade|StaffElaris2032|01001011|Registro provisional|PENDIENTE/i.test(distArchivo11Src),
       false,
       'dist/archivo-11/index.html must not contain Blade spoilers, binary, provisional banners, or usernames',
+    );
+  }
+  const distBitacoraCHtml = path.join('dist', 'bitacora-c', 'index.html');
+  if (fs.existsSync(distBitacoraCHtml)) {
+    const distBitacoraCSrc = fs.readFileSync(distBitacoraCHtml, 'utf8');
+    assert.equal(
+      /AudioContext|webkitAudioContext|<audio|innerHTML|GIVE GIFTS/i.test(distBitacoraCSrc),
+      false,
+      'dist/bitacora-c/index.html must stay clean of audio, innerHTML, and hardcoded game titles',
     );
   }
 }
@@ -675,6 +728,32 @@ assert.ok(
   ),
   'Sospechosos tab must show the configured empty-state message',
 );
+assert.equal(
+  (cuadernoSrc.match(/<button\b[^>]*data-action="perfil-muestra"/g) || []).length,
+  1,
+  'Perfil 1-click trigger button must exist exclusively once (on the large Perfil portrait)',
+);
+assert.equal(
+  /<button\b[^>]*data-action="perfil-muestra"[^>]*\btitle=/i.test(cuadernoSrc),
+  false,
+  'Perfil 1-click trigger must not expose a title tooltip',
+);
+assert.equal(
+  /class="profile-oval[^"]*"[^>]*data-action="perfil-muestra"/.test(cuadernoSrc),
+  false,
+  'Small header portrait (.profile-oval) must NOT carry the perfil-muestra trigger',
+);
+assert.ok(
+  cuadernoSrc.includes('class="profile-portrait-lg${user.avatar ? \' has-avatar\' : \'\'} profile-portrait-trigger"') &&
+    cuadernoSrc.includes('alt = `Muestra ${idx + 1}`'),
+  'Perfil large portrait must trigger the swatch modal with neutral Muestra alt texts',
+);
+const decoderViewSrc = fs.readFileSync('src/modules/decodificador/view.js', 'utf8');
+assert.equal(
+  /atbash|hexadecimal/i.test(decoderViewSrc),
+  false,
+  'Decodificador tab must not add Atbash or Hexadecimal',
+);
 
 const cssSrc = fs.readFileSync('src/styles/base.css', 'utf8');
 for (const faction of validFactions) {
@@ -719,6 +798,11 @@ for (const imgClass of ['.profile-avatar-img', '.suspect-avatar-img', '.profile-
   const blockRe = new RegExp(`\\${imgClass}\\s*\\{[^}]*object-fit:\\s*contain[^}]*\\}`);
   assert.match(cssSrc, blockRe, `${imgClass} must use object-fit: contain for uncropped transparent icons`);
 }
+assert.match(
+  cssSrc,
+  /\.perfil-swatch-img\s*\{[^}]*opacity:\s*1;[^}]*filter:\s*none;[^}]*backdrop-filter:\s*none;[^}]*mix-blend-mode:\s*normal;[^}]*box-shadow:\s*none;[^}]*border-radius:\s*0;[^}]*border:\s*none;[^}]*image-rendering:\s*pixelated;/s,
+  'Perfil swatch <img> CSS must preserve exact RGB values without filters, borders, or blending',
+);
 
 // 7. Client profile & tab storage checks (akasha:profile:<usuario>)
 const memStore = new Map();
@@ -771,6 +855,7 @@ try {
   fs.copyFileSync('server/data/akasha_chat.json', path.join(tmpDataDir, 'akasha_chat.json'));
   fs.copyFileSync('server/data/archivo_11_meta.json', path.join(tmpDataDir, 'archivo_11_meta.json'));
   fs.copyFileSync('server/data/archivo_11_chat.json', path.join(tmpDataDir, 'archivo_11_chat.json'));
+  fs.copyFileSync('server/data/bitacora_c_meta.json', path.join(tmpDataDir, 'bitacora_c_meta.json'));
 
   process.env.AKASHA_DATA_DIR = tmpDataDir;
 
@@ -830,6 +915,12 @@ try {
   assert.equal((await callHandler(archivo11Handler)).status, 401);
   assert.equal(
     (await callHandler(archivo11Handler, { method: 'POST', body: { key: 'BLADE ?' } })).status,
+    401,
+  );
+  assert.equal((await callHandler(perfilMuestraHandler)).status, 401);
+  assert.equal((await callHandler(bitacoraCHandler)).status, 401);
+  assert.equal(
+    (await callHandler(bitacoraCHandler, { method: 'POST', body: { key: 'CENIZA' } })).status,
     401,
   );
   assert.equal((await callHandler(staffInspectHandler)).status, 401);
@@ -897,6 +988,8 @@ try {
   assert.equal((await callHandler(akashaChatHandler)).status, 403);
   assert.equal((await callHandler(boletinCodeHandler)).status, 403);
   assert.equal((await callHandler(archivo11Handler)).status, 403);
+  assert.equal((await callHandler(perfilMuestraHandler)).status, 403);
+  assert.equal((await callHandler(bitacoraCHandler)).status, 403);
   jar.clear();
 
   // Test participant account (LostwingsPruebas2032) must also be blocked before opening (no staff privileges)
@@ -1200,6 +1293,144 @@ try {
   assert.equal(archivo11Unlock.json.chat.messages[19].time, '02:04');
   assert.equal(archivo11Unlock.json.chat.messages[19].sender, 'Blade');
   assert.equal(archivo11Unlock.json.chat.messages[19].parts[0].text, 'No me importa el pizarrón.');
+  const linkedMessages = archivo11Unlock.json.chat.messages.filter((m) => Boolean(m.avatarLink));
+  assert.equal(linkedMessages.length, 1, 'Only a single Archivo 11 message may link to /bitacora-c');
+  assert.equal(linkedMessages[0].id, 'a11-14');
+  assert.equal(linkedMessages[0].sender, 'Wriothesley');
+  assert.equal(linkedMessages[0].time, '01:59');
+  assert.equal(linkedMessages[0].avatarLink, '/bitacora-c');
+
+  // Hidden Perfil 1-click color swatches endpoint: lossless truecolor RGB PNGs with exact pixel values and zero text leaks
+  const perfilMuestraRes = await callHandler(perfilMuestraHandler);
+  assert.equal(perfilMuestraRes.status, 200);
+  assert.equal(
+    perfilMuestraRes.json.message,
+    'Muestra de registro. ¿Tal vez te sea útil para otro archivo?',
+  );
+  assert.equal(Array.isArray(perfilMuestraRes.json.swatches), true);
+  assert.equal(perfilMuestraRes.json.swatches.length, 2);
+  assert.equal(
+    /#?58564D|#?52415A|XVMRAZ|CENIZA/i.test(perfilMuestraRes.text),
+    false,
+    '/api/logs/perfil-muestra must never include literal hex codes, Atbash, or key strings',
+  );
+
+  function decodeAndVerifySolidPng(dataUrl, expectedRgb) {
+    assert.match(dataUrl, /^data:image\/png;base64,[A-Za-z0-9+/=]+$/);
+    const buf = Buffer.from(dataUrl.slice('data:image/png;base64,'.length), 'base64');
+    assert.deepEqual(buf.subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    let offset = 8;
+    let width = 0;
+    let height = 0;
+    const idatParts = [];
+    const chunkTypes = [];
+    while (offset < buf.length) {
+      const len = buf.readUInt32BE(offset);
+      const type = buf.subarray(offset + 4, offset + 8).toString('ascii');
+      const data = buf.subarray(offset + 8, offset + 8 + len);
+      chunkTypes.push(type);
+      if (type === 'IHDR') {
+        width = data.readUInt32BE(0);
+        height = data.readUInt32BE(4);
+        assert.equal(width, 120);
+        assert.equal(height, 120);
+        assert.equal(data[8], 8, 'PNG must be 8-bit depth');
+        assert.equal(data[9], 2, 'PNG must be truecolor RGB (colorType 2, no alpha)');
+        assert.equal(data[10], 0);
+        assert.equal(data[11], 0);
+        assert.equal(data[12], 0);
+      } else if (type === 'IDAT') {
+        idatParts.push(data);
+      }
+      offset += 12 + len;
+    }
+    assert.deepEqual(
+      chunkTypes,
+      ['IHDR', 'IDAT', 'IEND'],
+      'Swatch PNG must contain only IHDR, IDAT, IEND (no ICC or text metadata chunks)',
+    );
+    const raw = zlib.inflateSync(Buffer.concat(idatParts));
+    const stride = 1 + width * 3;
+    assert.equal(raw.length, height * stride);
+    for (let y = 0; y < height; y += 1) {
+      assert.equal(raw[y * stride], 0, 'Scanline filter byte must be 0');
+      for (let x = 0; x < width; x += 1) {
+        const px = y * stride + 1 + x * 3;
+        assert.equal(raw[px], expectedRgb[0]);
+        assert.equal(raw[px + 1], expectedRgb[1]);
+        assert.equal(raw[px + 2], expectedRgb[2]);
+      }
+    }
+  }
+  decodeAndVerifySolidPng(perfilMuestraRes.json.swatches[0], [88, 86, 77]);
+  decodeAndVerifySolidPng(perfilMuestraRes.json.swatches[1], [82, 65, 90]);
+
+  // Bitácora C endpoint: requires akasha_archivo11 (403 without), locked until CENIZA, sets HttpOnly akasha_bitacorac
+  const bitacoraLockedWithA11 = await callHandler(bitacoraCHandler);
+  assert.equal(bitacoraLockedWithA11.status, 200);
+  assert.deepEqual(bitacoraLockedWithA11.json, { locked: true });
+  assert.equal(
+    /GIVE GIFTS|CENIZA|58564D|52415A/i.test(bitacoraLockedWithA11.text),
+    false,
+    'Locked /api/logs/bitacora-c must not leak game config or keys',
+  );
+
+  const bitacoraWrongKey = await callHandler(bitacoraCHandler, {
+    method: 'POST',
+    body: { key: 'CLAVE ERRONEA' },
+  });
+  assert.equal(bitacoraWrongKey.status, 403);
+  assert.equal(bitacoraWrongKey.json.error, 'Código incorrecto.');
+  assert.equal(jar.has('akasha_bitacorac'), false);
+
+  const bitacoraUnlock = await callHandler(bitacoraCHandler, {
+    method: 'POST',
+    body: { key: '  ceniza  ' },
+  });
+  assert.equal(bitacoraUnlock.status, 200);
+  assert.equal(bitacoraUnlock.json.ok, true);
+  assert.equal(bitacoraUnlock.json.locked, false);
+  assert.equal(jar.has('akasha_bitacorac'), true, 'Valid CENIZA key must set HttpOnly akasha_bitacorac cookie');
+  assert.match(bitacoraUnlock.setCookies[0] || '', /akasha_bitacorac=.*HttpOnly/);
+  assert.match(bitacoraUnlock.setCookies[0] || '', /Max-Age=1209600/);
+  assert.deepEqual(bitacoraUnlock.json.config, {
+    phase1Title: 'GIVE GIFTS',
+    phase2Title: 'GIVE GIFTS ?',
+    giftsPerChildPerCycle: 3,
+    reopenDelayMs: 5000,
+    fireDurationMs: 7500,
+    impactDurationMs: 220,
+    snowDurationMs: 4000,
+    redirectTo: '/archivo-11',
+  });
+  assert.equal(
+    /CENIZA|expectedKey|swatchColors|58564D|52415A/i.test(bitacoraUnlock.text),
+    false,
+    'Unlocked /api/logs/bitacora-c must not leak expectedKey or swatchColors',
+  );
+
+  const bitacoraUnlockedGet = await callHandler(bitacoraCHandler);
+  assert.equal(bitacoraUnlockedGet.status, 200);
+  assert.equal(bitacoraUnlockedGet.json.locked, false);
+  assert.equal(bitacoraUnlockedGet.json.config.phase1Title, 'GIVE GIFTS');
+  assert.equal(bitacoraUnlockedGet.json.config.phase2Title, 'GIVE GIFTS ?');
+
+  // Without akasha_archivo11 cookie, /api/logs/bitacora-c must respond 403 for both GET and POST
+  jar.delete('akasha_bitacorac');
+  jar.delete('akasha_archivo11');
+  assert.equal((await callHandler(bitacoraCHandler)).status, 403);
+  assert.equal(
+    (await callHandler(bitacoraCHandler, { method: 'POST', body: { key: 'CENIZA' } })).status,
+    403,
+  );
+  assert.equal(jar.has('akasha_bitacorac'), false);
+
+  // Restore akasha_archivo11 for subsequent Archivo 11 verification
+  const archivo11Reunlock = await callHandler(archivo11Handler, {
+    method: 'POST',
+    body: { key: '  blade ? ' },
+  });
+  assert.equal(archivo11Reunlock.status, 200);
 
   // Subsequent GET with akasha_archivo11 cookie remains unlocked; spaceless "blade?" is also accepted
   const archivo11UnlockedGet = await callHandler(archivo11Handler);
@@ -1555,6 +1786,16 @@ try {
     const archivo11SlashRes = await fetch(`${base}/archivo-11/`);
     assert.equal(archivo11SlashRes.status, 200);
 
+    const bitacoraCPageRes = await fetch(`${base}/bitacora-c`);
+    assert.equal(bitacoraCPageRes.status, 200);
+    assert.match(bitacoraCPageRes.headers.get('content-type') || '', /text\/html/);
+    const bitacoraCHtml = await bitacoraCPageRes.text();
+    assert.ok(bitacoraCHtml.includes('/api/logs/bitacora-c'));
+    assert.equal(/CENIZA|XVMRAZ|AudioContext|webkitAudioContext|<audio|GIVE GIFTS/i.test(bitacoraCHtml), false);
+
+    const bitacoraCSlashRes = await fetch(`${base}/bitacora-c/`);
+    assert.equal(bitacoraCSlashRes.status, 200);
+
     const unauthApiRes = await fetch(`${base}/api/logs/akasha-chat`);
     assert.equal(unauthApiRes.status, 401);
 
@@ -1563,6 +1804,12 @@ try {
 
     const unauthArchivo11Res = await fetch(`${base}/api/logs/archivo-11`);
     assert.equal(unauthArchivo11Res.status, 401);
+
+    const unauthPerfilMuestraRes = await fetch(`${base}/api/logs/perfil-muestra`);
+    assert.equal(unauthPerfilMuestraRes.status, 401);
+
+    const unauthBitacoraCRes = await fetch(`${base}/api/logs/bitacora-c`);
+    assert.equal(unauthBitacoraCRes.status, 401);
 
     assert.equal((await fetch(`${base}/api/logs/inexistente`)).status, 404);
     assert.equal((await fetch(`${base}/api/auth/session`)).status, 401);
@@ -1610,6 +1857,7 @@ try {
     assert.equal(blockedServerData.status, 404);
     assert.equal((await fetch(`${base}/server/data/archivo_11_meta.json`)).status, 404);
     assert.equal((await fetch(`${base}/server/data/archivo_11_chat.json`)).status, 404);
+    assert.equal((await fetch(`${base}/server/data/bitacora_c_meta.json`)).status, 404);
   } finally {
     await new Promise((resolve) => devSrv.close(resolve));
   }

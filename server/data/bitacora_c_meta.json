@@ -1,0 +1,18 @@
+{
+  "expectedKey": "CENIZA",
+  "swatchColors": [
+    "#58564D",
+    "#52415A"
+  ],
+  "swatchModalMessage": "Muestra de registro. ¿Tal vez te sea útil para otro archivo?",
+  "gameConfig": {
+    "phase1Title": "GIVE GIFTS",
+    "phase2Title": "GIVE GIFTS ?",
+    "giftsPerChildPerCycle": 3,
+    "reopenDelayMs": 5000,
+    "fireDurationMs": 7500,
+    "impactDurationMs": 220,
+    "snowDurationMs": 4000,
+    "redirectTo": "/archivo-11"
+  }
+}

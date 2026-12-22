@@ -78,6 +78,9 @@ async function openNotebook(user) {
       async getBoletinCode() {
         return apiJson('/api/logs/boletin-code', { method: 'GET' });
       },
+      async getPerfilMuestra() {
+        return apiJson('/api/logs/perfil-muestra', { method: 'GET' });
+      },
     },
   });
 

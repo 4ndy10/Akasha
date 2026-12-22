@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import {
   SESSION_MAX_AGE_SECONDS,
   appendSetCookie,
@@ -16,6 +17,76 @@ import {
 } from '../../server/lib.js';
 
 const UNLOCK_COOKIE = 'akasha_archivo11';
+const BITACORA_C_COOKIE = 'akasha_bitacorac';
+
+const CRC32_TABLE = new Uint32Array(256);
+for (let i = 0; i < 256; i += 1) {
+  let c = i;
+  for (let k = 0; k < 8; k += 1) {
+    c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  }
+  CRC32_TABLE[i] = c >>> 0;
+}
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i += 1) {
+    c = CRC32_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function makePngChunk(type, data) {
+  const typeBuf = Buffer.from(type, 'ascii');
+  const lenBuf = Buffer.alloc(4);
+  lenBuf.writeUInt32BE(data.length, 0);
+  const crcInput = Buffer.concat([typeBuf, data]);
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(crcInput), 0);
+  return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
+}
+
+function parseHexRgb(hex) {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || '').trim());
+  if (!m) throw new Error('Invalid swatch hex color');
+  return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+}
+
+function buildSolidRgbPngDataUrl(hexColor, width = 120, height = 120) {
+  const [r, g, b] = parseHexRgb(hexColor);
+  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // 8-bit depth
+  ihdr[9] = 2; // truecolor RGB (no alpha)
+  ihdr[10] = 0; // deflate compression
+  ihdr[11] = 0; // standard filter
+  ihdr[12] = 0; // non-interlaced
+
+  const stride = 1 + width * 3;
+  const raw = Buffer.alloc(height * stride);
+  for (let y = 0; y < height; y += 1) {
+    const rowStart = y * stride;
+    raw[rowStart] = 0; // filter type 0 (None)
+    for (let x = 0; x < width; x += 1) {
+      const px = rowStart + 1 + x * 3;
+      raw[px] = r;
+      raw[px + 1] = g;
+      raw[px + 2] = b;
+    }
+  }
+
+  const compressed = zlib.deflateSync(raw);
+  const png = Buffer.concat([
+    signature,
+    makePngChunk('IHDR', ihdr),
+    makePngChunk('IDAT', compressed),
+    makePngChunk('IEND', Buffer.alloc(0)),
+  ]);
+  return `data:image/png;base64,${png.toString('base64')}`;
+}
 
 function sha256Buf(str) {
   return crypto.createHash('sha256').update(str, 'utf8').digest();
@@ -49,6 +120,12 @@ function isArchivo11Unlocked(req, session) {
   return Boolean(payload?.archivo11 === true && payload?.usuario === session.usuario);
 }
 
+function isBitacoraCUnlocked(req, session) {
+  const cookies = parseCookies(req);
+  const payload = verifyToken(cookies[BITACORA_C_COOKIE]);
+  return Boolean(payload?.bitacorac === true && payload?.usuario === session.usuario);
+}
+
 function buildArchivo11Payload() {
   const { accounts = [] } = readServerData('accounts.json');
   const chat = readServerData('archivo_11_chat.json');
@@ -63,15 +140,21 @@ function buildArchivo11Payload() {
     },
     date: chat.date || '14 de diciembre de 2032',
     systemFooter: chat.systemFooter || 'Archivo cifrado · Última sincronización: 14/12/2032 02:04',
-    messages: (chat.messages || []).map((msg) => ({
-      id: msg.id,
-      sender: msg.sender,
-      side: msg.sender === 'Wriothesley' ? 'right' : 'left',
-      color: chat.senderColors?.[msg.sender] || '#e9edef',
-      avatar: avatarByName.get(msg.sender) || null,
-      time: msg.time,
-      parts: msg.parts || [],
-    })),
+    messages: (chat.messages || []).map((msg) => {
+      const entry = {
+        id: msg.id,
+        sender: msg.sender,
+        side: msg.sender === 'Wriothesley' ? 'right' : 'left',
+        color: chat.senderColors?.[msg.sender] || '#e9edef',
+        avatar: avatarByName.get(msg.sender) || null,
+        time: msg.time,
+        parts: msg.parts || [],
+      };
+      if (msg.id === 'a11-14' && msg.sender === 'Wriothesley' && msg.time === '01:59') {
+        entry.avatarLink = '/bitacora-c';
+      }
+      return entry;
+    }),
   };
 }
 
@@ -215,10 +298,96 @@ export async function handleArchivo11(req, res) {
   });
 }
 
+export async function handlePerfilMuestra(req, res) {
+  if (req.method !== 'GET') {
+    return sendJson(res, 405, { error: 'Método no permitido.' });
+  }
+
+  const session = getSession(req);
+  if (!session) {
+    return sendJson(res, 401, { error: 'Inicia sesión para continuar.' });
+  }
+
+  if (!isSystemOpenForRole(session.rol)) {
+    return sendJson(res, 403, buildNotOpenPayload());
+  }
+
+  const meta = readServerData('bitacora_c_meta.json');
+  const swatches = (meta.swatchColors || []).map((hex) => buildSolidRgbPngDataUrl(hex, 120, 120));
+  return sendJson(res, 200, {
+    message: meta.swatchModalMessage,
+    swatches,
+  });
+}
+
+export async function handleBitacoraC(req, res) {
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    return sendJson(res, 405, { error: 'Método no permitido.' });
+  }
+
+  const session = getSession(req);
+  if (!session) {
+    return sendJson(res, 401, { error: 'Inicia sesión para consultar este registro.' });
+  }
+
+  if (!isSystemOpenForRole(session.rol)) {
+    return sendJson(res, 403, buildNotOpenPayload());
+  }
+
+  if (!isArchivo11Unlocked(req, session)) {
+    return sendJson(res, 403, { error: 'Acceso no disponible.' });
+  }
+
+  const meta = readServerData('bitacora_c_meta.json');
+
+  if (req.method === 'GET') {
+    if (!isBitacoraCUnlocked(req, session)) {
+      return sendJson(res, 200, { locked: true });
+    }
+    return sendJson(res, 200, { locked: false, config: meta.gameConfig });
+  }
+
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch {
+    return sendJson(res, 400, { error: 'Solicitud inválida.' });
+  }
+
+  const inputKey = String(body?.key ?? '').trim().toUpperCase();
+  const expectedKey = String(meta.expectedKey ?? '').trim().toUpperCase();
+  if (!inputKey || !expectedKey || !constantTimeEquals(inputKey, expectedKey)) {
+    return sendJson(res, 403, { error: 'Código incorrecto.' });
+  }
+
+  const unlockToken = signToken(
+    { bitacorac: true, usuario: session.usuario },
+    SESSION_MAX_AGE_SECONDS,
+  );
+  appendSetCookie(
+    res,
+    serializeCookie(BITACORA_C_COOKIE, unlockToken, {
+      maxAge: SESSION_MAX_AGE_SECONDS,
+      httpOnly: true,
+      sameSite: 'Lax',
+      path: '/',
+      req,
+    }),
+  );
+
+  return sendJson(res, 200, {
+    ok: true,
+    locked: false,
+    config: meta.gameConfig,
+  });
+}
+
 const ROUTES = {
   'akasha-chat': handleAkashaChat,
   'boletin-code': handleBoletinCode,
   'archivo-11': handleArchivo11,
+  'perfil-muestra': handlePerfilMuestra,
+  'bitacora-c': handleBitacoraC,
 };
 
 export default async function handler(req, res) {

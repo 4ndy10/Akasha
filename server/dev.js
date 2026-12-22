@@ -83,6 +83,8 @@ export function createDevServer() {
         filePath = path.join(root, 'public', 'registro-akasha', 'index.html');
       } else if (pathname === '/archivo-11' || pathname === '/archivo-11/') {
         filePath = path.join(root, 'public', 'archivo-11', 'index.html');
+      } else if (pathname === '/bitacora-c' || pathname === '/bitacora-c/') {
+        filePath = path.join(root, 'public', 'bitacora-c', 'index.html');
       } else if (pathname.startsWith('/src/')) {
         filePath = resolveSafe(root, pathname);
       } else if (pathname.startsWith('/data/')) {

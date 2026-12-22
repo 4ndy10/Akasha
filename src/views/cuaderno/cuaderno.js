@@ -52,6 +52,7 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
   let boletinClickCount = 0;
   let boletinLastClickAt = 0;
   let boletinCodeLoading = false;
+  let perfilMuestraLoading = false;
 
   function persistLocal() {
     saveLocalProgress(user.usuario, localState);
@@ -405,7 +406,12 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
           </header>
 
           <div class="profile-card">
-            <div class="profile-portrait-lg${user.avatar ? ' has-avatar' : ''}">
+            <button
+              type="button"
+              class="profile-portrait-lg${user.avatar ? ' has-avatar' : ''} profile-portrait-trigger"
+              data-action="perfil-muestra"
+              aria-label="Retrato de ${escapeAttr(displayName)}"
+            >
               <span class="profile-initials-lg" data-role="user-initials" aria-hidden="true">${escapeHtml(getInitials(displayName || user.faccion))}</span>
               ${
                 user.avatar
@@ -418,7 +424,7 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
                     />`
                   : ''
               }
-            </div>
+            </button>
 
             <dl class="profile-readonly">
               <div>
@@ -460,6 +466,12 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
 
       bindBrokenImageFallback(rightPanel, '.profile-avatar-img-lg');
       bindProfileForm(rightPanel);
+      const portraitTrigger = rightPanel.querySelector('[data-action="perfil-muestra"]');
+      if (portraitTrigger) {
+        portraitTrigger.addEventListener('click', () => {
+          openPerfilMuestraModal();
+        });
+      }
     }
   }
 
@@ -1180,6 +1192,75 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
 
     actions.append(copyBtn, closeBtn);
     card.append(title, codeBlock, actions);
+    backdrop.appendChild(card);
+    document.body.appendChild(backdrop);
+    closeBtn.focus();
+  }
+
+  async function openPerfilMuestraModal() {
+    if (perfilMuestraLoading || document.querySelector('[data-role="perfil-muestra-modal"]')) return;
+    perfilMuestraLoading = true;
+    const res = await api.getPerfilMuestra();
+    perfilMuestraLoading = false;
+    if (!res?.ok || !Array.isArray(res.swatches) || res.swatches.length < 2) return;
+
+    const prevFocus = document.activeElement;
+    const backdrop = document.createElement('div');
+    backdrop.className = 'akasha-modal-backdrop';
+    backdrop.dataset.role = 'perfil-muestra-modal';
+
+    const card = document.createElement('div');
+    card.className = 'akasha-modal-card';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'perfil-muestra-title');
+
+    const title = document.createElement('h2');
+    title.id = 'perfil-muestra-title';
+    title.className = 'akasha-modal-title';
+    title.textContent = res.message || '';
+
+    const stage = document.createElement('div');
+    stage.className = 'perfil-swatch-stage';
+
+    res.swatches.slice(0, 2).forEach((src, idx) => {
+      const img = document.createElement('img');
+      img.className = 'perfil-swatch-img';
+      img.src = src;
+      img.alt = `Muestra ${idx + 1}`;
+      img.width = 120;
+      img.height = 120;
+      stage.appendChild(img);
+    });
+
+    const actions = document.createElement('div');
+    actions.className = 'akasha-modal-actions';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'btn-primary btn-compact';
+    closeBtn.textContent = 'Cerrar';
+
+    function closeModal() {
+      document.removeEventListener('keydown', onKeyDown);
+      backdrop.remove();
+      if (prevFocus && typeof prevFocus.focus === 'function') {
+        prevFocus.focus();
+      }
+    }
+
+    function onKeyDown(ev) {
+      if (ev.key === 'Escape') closeModal();
+    }
+
+    closeBtn.addEventListener('click', closeModal);
+    backdrop.addEventListener('click', (ev) => {
+      if (ev.target === backdrop) closeModal();
+    });
+    document.addEventListener('keydown', onKeyDown);
+
+    actions.append(closeBtn);
+    card.append(title, stage, actions);
     backdrop.appendChild(card);
     document.body.appendChild(backdrop);
     closeBtn.focus();
