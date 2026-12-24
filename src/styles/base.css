@@ -54,6 +54,7 @@
   --tab-boletin: #14b3b4;
   --tab-evidencias: #078c96;
   --tab-sospechosos: #065779;
+  --tab-tickets: #0d457a;
   --tab-decodificador: #14337b;
   --tab-perfil: #1b1363;
 
@@ -638,7 +639,7 @@ fieldset legend {
   box-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
 }
 
-/* 5 physical tabs along right edge on desktop */
+/* 6 physical tabs along right edge on desktop */
 .binder-tabs {
   position: relative;
   z-index: 1;
@@ -681,6 +682,11 @@ fieldset legend {
 
 .binder-tab.is-sospechosos {
   background: var(--tab-sospechosos);
+  color: #fdfbf7;
+}
+
+.binder-tab.is-tickets {
+  background: var(--tab-tickets);
   color: #fdfbf7;
 }
 
@@ -1097,11 +1103,120 @@ fieldset legend {
   word-break: break-word;
 }
 
+/* Public anonymous suspects board */
+.public-suspects-state {
+  margin-top: 0.5rem;
+}
+
+.public-suspects-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-top: 0.5rem;
+}
+
+.public-suspects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.9rem;
+}
+
+.public-suspect-card {
+  background: #fbf8f2;
+  border: 1px solid var(--paper-rule);
+  border-radius: 8px;
+  padding: 0.9rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  box-shadow: 0 2px 6px rgba(30, 26, 23, 0.06);
+}
+
+.public-suspect-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--paper-rule);
+}
+
+.public-suspect-avatar {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  background: var(--ink);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.public-suspect-avatar.has-avatar {
+  background: transparent;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.public-suspect-avatar.has-avatar .public-suspect-initials {
+  display: none;
+}
+
+.public-suspect-avatar-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: transparent;
+  object-fit: contain;
+}
+
+.public-suspect-initials {
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.public-suspect-name {
+  margin: 0;
+  font-size: 1.06rem;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.public-suspect-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.public-suspect-note {
+  background: var(--paper-alt);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 5px 5px 0;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.96rem;
+  line-height: 1.48;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 /* Suspect ticket composer & history */
 .ticket-composer {
   margin-top: 1.35rem;
   padding-top: 1.1rem;
   border-top: 1px solid var(--paper-rule);
+}
+
+.ticket-composer.is-standalone {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
 }
 
 .ticket-head {

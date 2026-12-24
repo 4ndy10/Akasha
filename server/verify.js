@@ -25,6 +25,7 @@ const logoutHandler = routeTo(authRouter, '/api/auth/logout');
 const sessionHandler = routeTo(authRouter, '/api/auth/session');
 const staffInspectHandler = routeTo(caseRouter, '/api/case/staff-inspect');
 const stateHandler = routeTo(caseRouter, '/api/case/state');
+const sospechososHandler = routeTo(caseRouter, '/api/case/sospechosos');
 const akashaChatHandler = routeTo(logsRouter, '/api/logs/akasha-chat');
 const archivo11Handler = routeTo(logsRouter, '/api/logs/archivo-11');
 const boletinCodeHandler = routeTo(logsRouter, '/api/logs/boletin-code');
@@ -534,21 +535,61 @@ for (const checkDir of ['src', 'public', 'dist']) {
     }
   }
 }
+const publicRegistroSrc = fs.readFileSync('public/registro-akasha/index.html', 'utf8');
+assert.equal(/innerHTML/i.test(publicRegistroSrc), false, 'public/registro-akasha/index.html must not use innerHTML');
+assert.equal(
+  /Blade|te vas a quedar pelón|Gerencia · \/Wrio's 2032|StaffElaris2032/i.test(publicRegistroSrc),
+  false,
+  'public/registro-akasha/index.html must not contain static chat spoilers, Blade references, or usernames',
+);
+assert.ok(
+  publicRegistroSrc.includes('.wa-shell') &&
+    publicRegistroSrc.includes('.wa-sidebar') &&
+    publicRegistroSrc.includes('.wa-pane') &&
+    publicRegistroSrc.includes('Buscar un chat') &&
+    publicRegistroSrc.includes('Registro de solo lectura'),
+  'public/registro-akasha/index.html must implement the 2-column WhatsApp Web layout',
+);
+assert.ok(
+  publicRegistroSrc.includes('/archivo-11') &&
+    publicRegistroSrc.includes('.group-count-link') &&
+    publicRegistroSrc.includes('cursor: default'),
+  'public/registro-akasha/index.html must preserve the discreet 11 integrantes -> /archivo-11 link',
+);
+assert.ok(
+  publicRegistroSrc.includes(
+    "msg.avatarLink === '/bitacora-c' && msg.sender === 'Wriothesley' && msg.time === '01:59'",
+  ) &&
+    publicRegistroSrc.includes('.avatar-slot-link') &&
+    publicRegistroSrc.includes('chat.systemFooter'),
+  'public/registro-akasha/index.html must preserve the discreet Wriothesley 01:59 -> /bitacora-c avatar link and render chat.systemFooter',
+);
+assert.ok(
+  publicRegistroSrc.includes('URLSearchParams(window.location.search)') &&
+    publicRegistroSrc.includes("requestedChat === 'archivo-11'") &&
+    publicRegistroSrc.includes('window.history.replaceState'),
+  'public/registro-akasha/index.html must safely handle ?chat=archivo-11 and sync/clean URL with history.replaceState',
+);
+assert.ok(
+  publicRegistroSrc.includes('height: 100vh;') &&
+    publicRegistroSrc.includes('height: 100dvh;') &&
+    publicRegistroSrc.includes('min-height: 0;') &&
+    publicRegistroSrc.includes('overflow-y: auto;') &&
+    publicRegistroSrc.includes('-webkit-overflow-scrolling: touch;'),
+  'public/registro-akasha/index.html must include min-height: 0 and overflow-y: auto scroll rules',
+);
 const publicArchivo11Src = fs.readFileSync('public/archivo-11/index.html', 'utf8');
 assert.equal(/innerHTML/i.test(publicArchivo11Src), false, 'public/archivo-11/index.html must not use innerHTML');
 assert.equal(
-  /Registro provisional|PENDIENTE/i.test(publicArchivo11Src),
+  /Registro provisional|PENDIENTE|renderUnlockedChat/i.test(publicArchivo11Src),
   false,
-  'public/archivo-11/index.html must not contain provisional/pending banner text',
-);
-assert.ok(publicArchivo11Src.includes('chat.systemFooter'), 'public/archivo-11/index.html must render chat.systemFooter');
-assert.ok(
-  publicArchivo11Src.includes("msg.avatarLink === '/bitacora-c' && msg.sender === 'Wriothesley' && msg.time === '01:59'"),
-  'public/archivo-11/index.html must restrict the /bitacora-c avatar link strictly to Wriothesley at 01:59',
+  'public/archivo-11/index.html must not contain provisional text or render a standalone unlocked chat',
 );
 assert.ok(
-  publicArchivo11Src.includes('.avatar-slot-link') && publicArchivo11Src.includes('cursor: default'),
-  'public/archivo-11/index.html hidden avatar link must remain visually discreet (cursor: default)',
+  publicArchivo11Src.includes("'/registro-akasha?chat=archivo-11'") &&
+    publicArchivo11Src.includes('window.location.replace(') &&
+    publicArchivo11Src.includes('data.locked === false'),
+  'public/archivo-11/index.html must immediately redirect to /registro-akasha?chat=archivo-11 when unlocked',
 );
 const publicBitacoraCSrc = fs.readFileSync('public/bitacora-c/index.html', 'utf8');
 assert.equal(/innerHTML/i.test(publicBitacoraCSrc), false, 'public/bitacora-c/index.html must not use innerHTML');
@@ -571,11 +612,12 @@ if (fs.existsSync('dist')) {
   if (fs.existsSync(distChatHtml)) {
     const distChatSrc = fs.readFileSync(distChatHtml, 'utf8');
     assert.equal(
-      /te vas a quedar pelón|Gerencia · \/Wrio's 2032|StaffElaris2032/i.test(distChatSrc),
+      /Blade|te vas a quedar pelón|Gerencia · \/Wrio's 2032|StaffElaris2032|innerHTML/i.test(distChatSrc),
       false,
-      'dist/registro-akasha/index.html must not contain static chat spoilers or login usernames',
+      'dist/registro-akasha/index.html must not contain static chat spoilers, Blade, usernames, or innerHTML',
     );
     assert.ok(distChatSrc.includes('/archivo-11'), 'registro-akasha must discretely link to /archivo-11');
+    assert.ok(distChatSrc.includes('/bitacora-c'), 'registro-akasha must preserve /bitacora-c link for Wriothesley 01:59');
   }
   const distArchivo11Html = path.join('dist', 'archivo-11', 'index.html');
   if (fs.existsSync(distArchivo11Html)) {
@@ -723,10 +765,37 @@ for (const staffCopy of [
   assert.ok(cuadernoSrc.includes(staffCopy), `Missing expected UI copy in cuaderno.js: ${staffCopy}`);
 }
 assert.ok(
-  cuadernoSrc.includes(
-    'En esta pestaña encontrarás a aquellas personas que hayan sido nombradas sospechosas de algo. Toma en cuenta las pistas recolectadas e indica a tu gerente inmediato sobre tus sospechas, se registrará en esta plataforma tu mención de manera anónima. :)',
-  ),
-  'Sospechosos tab must show the configured empty-state message',
+  cuadernoSrc.includes("{ id: 'boletin', label: 'Boletín' }") &&
+    cuadernoSrc.includes("{ id: 'evidencias', label: 'Evidencias' }") &&
+    cuadernoSrc.includes("{ id: 'sospechosos', label: 'Sospechosos' }") &&
+    cuadernoSrc.includes("{ id: 'tickets', label: 'Tickets' }") &&
+    cuadernoSrc.includes("{ id: 'decodificador', label: 'Decodificador' }") &&
+    cuadernoSrc.includes("{ id: 'perfil', label: 'Perfil' }"),
+  'Cuaderno must expose all 6 tabs (Boletín, Evidencias, Sospechosos, Tickets, Decodificador, Perfil)',
+);
+assert.ok(
+  cuadernoSrc.indexOf("id: 'sospechosos'") < cuadernoSrc.indexOf("id: 'tickets'") &&
+    cuadernoSrc.indexOf("id: 'tickets'") < cuadernoSrc.indexOf("id: 'decodificador'"),
+  'Tab order must place Sospechosos before Tickets and Tickets before Decodificador',
+);
+assert.ok(
+  cuadernoSrc.includes('api.getPublicSuspects()') &&
+    cuadernoSrc.includes('Aún no hay sospechosos registrados.') &&
+    cuadernoSrc.includes('Reintentar'),
+  'Sospechosos tab must query GET /api/case/sospechosos and handle empty and retry states',
+);
+const publicSuspectsFnMatch = cuadernoSrc.match(
+  /function mountPublicSuspects\(panel\)\s*\{[\s\S]*?\n  function bindSuspectTickets/,
+);
+assert.ok(publicSuspectsFnMatch, 'mountPublicSuspects helper must exist in cuaderno.js');
+assert.equal(
+  /innerHTML/i.test(publicSuspectsFnMatch[0]),
+  false,
+  'Public Sospechosos tab must render exclusively with safe DOM APIs / textContent (no innerHTML)',
+);
+assert.ok(
+  cuadernoSrc.includes('boletinClickCount === 5') && cuadernoSrc.includes('openBoletinCodeModal()'),
+  'Boletín 5-click hidden trigger must remain intact',
 );
 assert.equal(
   (cuadernoSrc.match(/<button\b[^>]*data-action="perfil-muestra"/g) || []).length,
@@ -759,7 +828,7 @@ const cssSrc = fs.readFileSync('src/styles/base.css', 'utf8');
 for (const faction of validFactions) {
   assert.ok(cssSrc.includes(`[data-faccion='${faction}']`), `Missing CSS faction theme for ${faction}`);
 }
-for (const hex of ['#14b3b4', '#078c96', '#065779', '#14337b', '#1b1363']) {
+for (const hex of ['#14b3b4', '#078c96', '#065779', '#0d457a', '#14337b', '#1b1363']) {
   assert.ok(cssSrc.includes(hex), `Missing tab palette color: ${hex}`);
 }
 assert.equal(
@@ -794,7 +863,12 @@ for (const dir of ['public', 'dist']) {
 for (const sel of ['.profile-oval.has-avatar', '.suspect-portrait.has-avatar', '.profile-portrait-lg.has-avatar']) {
   assert.ok(cssSrc.includes(sel), `Missing transparent avatar container rule: ${sel}`);
 }
-for (const imgClass of ['.profile-avatar-img', '.suspect-avatar-img', '.profile-avatar-img-lg']) {
+for (const imgClass of [
+  '.profile-avatar-img',
+  '.suspect-avatar-img',
+  '.profile-avatar-img-lg',
+  '.public-suspect-avatar-img',
+]) {
   const blockRe = new RegExp(`\\${imgClass}\\s*\\{[^}]*object-fit:\\s*contain[^}]*\\}`);
   assert.match(cssSrc, blockRe, `${imgClass} must use object-fit: contain for uncropped transparent icons`);
 }
@@ -825,6 +899,8 @@ try {
   clearProfileName('LumoniAglaea2032');
   assert.equal(loadProfileName('LumoniAglaea2032', 'Aglaea'), 'Aglaea');
 
+  saveLocalProgress('LumoniAglaea2032', { activeTab: 'tickets' });
+  assert.equal(loadLocalProgress('LumoniAglaea2032').activeTab, 'tickets');
   saveLocalProgress('LumoniAglaea2032', { activeTab: 'perfil' });
   assert.equal(loadLocalProgress('LumoniAglaea2032').activeTab, 'perfil');
   saveLocalProgress('LumoniAglaea2032', { activeTab: 'nubes' });
@@ -910,6 +986,7 @@ try {
   // Unauthenticated endpoints fail closed
   assert.equal((await callHandler(sessionHandler)).status, 401);
   assert.equal((await callHandler(stateHandler)).status, 401);
+  assert.equal((await callHandler(sospechososHandler)).status, 401);
   assert.equal((await callHandler(akashaChatHandler)).status, 401);
   assert.equal((await callHandler(boletinCodeHandler)).status, 401);
   assert.equal((await callHandler(archivo11Handler)).status, 401);
@@ -984,6 +1061,7 @@ try {
   const blockedPartState = await callHandler(stateHandler);
   assert.equal(blockedPartState.status, 403);
   assert.equal(blockedPartState.json.openAt, SYSTEM_OPEN_AT);
+  assert.equal((await callHandler(sospechososHandler)).status, 403);
   assert.equal((await callHandler(ticketsHandler)).status, 403);
   assert.equal((await callHandler(akashaChatHandler)).status, 403);
   assert.equal((await callHandler(boletinCodeHandler)).status, 403);
@@ -1165,10 +1243,16 @@ try {
     false,
     'Blade must be excluded from /api/logs/akasha-chat group.members',
   );
+  assert.equal(chatRes.json.privateUnlocked, false, 'Without akasha_archivo11 cookie, privateUnlocked must be false');
   assert.equal(
-    /\bBlade\b/i.test(chatRes.text),
+    'privateThreadPreview' in chatRes.json,
     false,
-    'Blade must not appear anywhere in /api/logs/akasha-chat payload',
+    'Without akasha_archivo11 cookie, privateThreadPreview must be omitted',
+  );
+  assert.equal(
+    /\bBlade\b|privateThreadPreview/i.test(chatRes.text),
+    false,
+    'Blade and privateThreadPreview must not appear anywhere in locked /api/logs/akasha-chat payload',
   );
   assert.equal(chatRes.json.messages.length, 26, 'Chat must return all 26 messages');
   assert.equal(
@@ -1299,6 +1383,29 @@ try {
   assert.equal(linkedMessages[0].sender, 'Wriothesley');
   assert.equal(linkedMessages[0].time, '01:59');
   assert.equal(linkedMessages[0].avatarLink, '/bitacora-c');
+
+  // With valid akasha_archivo11 cookie, /api/logs/akasha-chat must return privateUnlocked: true + privateThreadPreview without leaking usuario
+  const chatUnlockedRes = await callHandler(akashaChatHandler);
+  assert.equal(chatUnlockedRes.status, 200);
+  assert.equal(chatUnlockedRes.json.privateUnlocked, true);
+  assert.deepEqual(chatUnlockedRes.json.privateThreadPreview, {
+    id: 'archivo-11',
+    title: 'Blade',
+    avatar: '/assets/retratos/Blade_PFP.webp',
+    lastMessage: 'No me importa el pizarrón.',
+    lastTime: '02:04',
+  });
+  assert.equal(
+    chatUnlockedRes.json.group.members.length,
+    10,
+    'Even when unlocked, group.members must stay at 10 visible staff members',
+  );
+  assert.equal(chatUnlockedRes.json.group.displayCount, 11);
+  assert.equal(
+    /Elaris2032/i.test(chatUnlockedRes.text),
+    false,
+    'Unlocked /api/logs/akasha-chat must never leak login usernames',
+  );
 
   // Hidden Perfil 1-click color swatches endpoint: lossless truecolor RGB PNGs with exact pixel values and zero text leaks
   const perfilMuestraRes = await callHandler(perfilMuestraHandler);
@@ -1628,6 +1735,136 @@ try {
     'My tickets must be ordered newest first',
   );
 
+  // Public anonymous /api/case/sospechosos endpoint: strict filtering, alphabetical ordering, zero metadata leak
+  const ticketsFile = path.join(tmpDataDir, 'tickets.local.json');
+  const rawLocalTickets = JSON.parse(fs.readFileSync(ticketsFile, 'utf8'));
+  const augmentedTickets = [
+    ...rawLocalTickets,
+    {
+      id_ticket: 'TK-IGN001',
+      fecha: '2026-12-16T01:00:00.000Z',
+      usuario: 'LumoniAglaea2032',
+      faccion: 'Lumoni',
+      Sospechoso: '  blade  ',
+      Motivo: '  Acceso fuera de turno detectado en bitácora.  ',
+      estado: 'abierto',
+    },
+    {
+      id_ticket: 'TK-IGN005',
+      fecha: '2026-12-16T01:02:00.000Z',
+      usuario: 'LumoniAglaea2032',
+      faccion: 'Lumoni',
+      sospechoso: '  dr.   rátio ',
+      motivo: 'Anotaciones en el tablero de gerencia.',
+      estado: 'abierto',
+    },
+    {
+      id: 'TK-IGN002',
+      fecha: '2026-12-16T01:05:00.000Z',
+      usuario: 'LumoniAglaea2032',
+      faccion: 'Lumoni',
+      sospechoso: 'LostwingsPruebas2032',
+      motivo: 'Cuenta excluida de tickets no debe mostrarse.',
+      estado: 'pendiente',
+    },
+    {
+      id: 'TK-IGN003',
+      fecha: '2026-12-16T01:06:00.000Z',
+      usuario: 'LumoniAglaea2032',
+      faccion: 'Lumoni',
+      sospechoso: 'CuentaFantasma',
+      motivo: 'Cuenta inexistente debe omitirse.',
+    },
+    {
+      id: 'TK-IGN004',
+      fecha: '2026-12-16T01:07:00.000Z',
+      usuario: 'LumoniAglaea2032',
+      faccion: 'Lumoni',
+      sospechoso: 'Albedo',
+      motivo: '   ',
+    },
+    { id: '', fecha: '', usuario: '', faccion: '', sospechoso: '', motivo: '' },
+  ];
+  fs.writeFileSync(ticketsFile, JSON.stringify(augmentedTickets, null, 2));
+  try {
+    const publicSuspectsRes = await callHandler(sospechososHandler);
+    assert.equal(publicSuspectsRes.status, 200);
+    assert.deepEqual(Object.keys(publicSuspectsRes.json), ['suspects']);
+    assert.deepEqual(publicSuspectsRes.json.suspects, [
+      {
+        nombre: 'Albedo',
+        avatar: '/assets/retratos/Albedo_PFP.webp',
+        motivos: ['Coincidencia de horarios entre el boletín y el pase de salida.'],
+      },
+      {
+        nombre: 'Blade',
+        avatar: '/assets/retratos/Blade_PFP.webp',
+        motivos: [
+          'Acceso fuera de turno detectado en bitácora.',
+          'Se encontraron notas cifradas cerca de la zona de ensamblaje.',
+        ],
+      },
+      {
+        nombre: 'Dr. Ratio',
+        avatar: '/assets/retratos/DrRatio_PFP.webp',
+        motivos: ['Anotaciones en el tablero de gerencia.'],
+      },
+    ]);
+    for (const s of publicSuspectsRes.json.suspects) {
+      assert.deepEqual(
+        Object.keys(s).sort(),
+        ['avatar', 'motivos', 'nombre'],
+        'Public suspect entry must expose ONLY nombre, avatar, and motivos',
+      );
+    }
+    assert.equal(
+      /id_ticket|TK-|fecha|usuario|faccion|estado|Elaris2032|Aglaea|Pruebas|Lumoni|Fireflies|Lostwings/i.test(
+        publicSuspectsRes.text,
+      ),
+      false,
+      '/api/case/sospechosos must never expose id_ticket, fecha, usuario, faccion, estado, credentials, or excluded accounts',
+    );
+
+    // Malformed local JSON must fail with HTTP 500 error (never silent empty suspects)
+    fs.writeFileSync(ticketsFile, '{malformed-json', 'utf8');
+    const badLocalRes = await callHandler(sospechososHandler);
+    assert.equal(badLocalRes.status, 500, 'Malformed local tickets JSON must return 500');
+    assert.equal(typeof badLocalRes.json?.error, 'string');
+    assert.equal('suspects' in (badLocalRes.json || {}), false);
+
+    // Non-array local JSON must also fail with HTTP 500 error
+    fs.writeFileSync(ticketsFile, JSON.stringify({ notAnArray: true }), 'utf8');
+    const nonArrayLocalRes = await callHandler(sospechososHandler);
+    assert.equal(nonArrayLocalRes.status, 500, 'Non-array local tickets JSON must return 500');
+    assert.equal('suspects' in (nonArrayLocalRes.json || {}), false);
+
+    // Upstream GAS failure must fail with HTTP 502 error (never silent empty suspects)
+    const savedFetch = globalThis.fetch;
+    const savedGasUrl = process.env.AKASHA_GAS_URL;
+    const savedGasSecret = process.env.AKASHA_GAS_SECRET;
+    try {
+      process.env.AKASHA_GAS_URL = 'https://script.google.com/macros/s/fail-test/exec';
+      process.env.AKASHA_GAS_SECRET = 'gas-fail-secret';
+      globalThis.fetch = async () => ({
+        ok: false,
+        status: 500,
+        text: async () => JSON.stringify({ ok: false, error: 'GAS offline' }),
+      });
+      const gasFailRes = await callHandler(sospechososHandler);
+      assert.equal(gasFailRes.status, 502, 'Upstream GAS failure must return 502');
+      assert.equal(typeof gasFailRes.json?.error, 'string');
+      assert.equal('suspects' in (gasFailRes.json || {}), false);
+    } finally {
+      globalThis.fetch = savedFetch;
+      if (savedGasUrl === undefined) delete process.env.AKASHA_GAS_URL;
+      else process.env.AKASHA_GAS_URL = savedGasUrl;
+      if (savedGasSecret === undefined) delete process.env.AKASHA_GAS_SECRET;
+      else process.env.AKASHA_GAS_SECRET = savedGasSecret;
+    }
+  } finally {
+    fs.writeFileSync(ticketsFile, JSON.stringify(rawLocalTickets, null, 2));
+  }
+
   // Staff resets LumoniAglaea2032's password and inspects all tickets in newest-first order
   assert.equal(
     (
@@ -1814,6 +2051,7 @@ try {
     assert.equal((await fetch(`${base}/api/logs/inexistente`)).status, 404);
     assert.equal((await fetch(`${base}/api/auth/session`)).status, 401);
     assert.equal((await fetch(`${base}/api/case/state`)).status, 401);
+    assert.equal((await fetch(`${base}/api/case/sospechosos`)).status, 401);
     assert.equal((await fetch(`${base}/api/case/staff-inspect`)).status, 401);
     assert.equal((await fetch(`${base}/api/staff/accounts-status`)).status, 401);
     assert.equal((await fetch(`${base}/api/staff/tickets`)).status, 401);

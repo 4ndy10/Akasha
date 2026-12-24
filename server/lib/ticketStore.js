@@ -20,15 +20,31 @@ function generateTicketId(existingIds = null) {
   return `TK-${crypto.randomBytes(4).toString('hex').toUpperCase().slice(0, 6)}`;
 }
 
+function pickField(obj, names) {
+  for (const key of names) {
+    if (obj[key] !== undefined && obj[key] !== null && obj[key] !== '') return obj[key];
+  }
+  const lowerMap = new Map(Object.entries(obj).map(([k, v]) => [k.trim().toLowerCase(), v]));
+  for (const key of names) {
+    const val = lowerMap.get(key.toLowerCase());
+    if (val !== undefined && val !== null && val !== '') return val;
+  }
+  return '';
+}
+
 function normalizeTicket(raw, fallback = {}) {
   const src = raw && typeof raw === 'object' ? raw : {};
   return {
-    id: String(src.id || src.folio || src.ticketId || fallback.id || generateTicketId()),
-    fecha: String(src.fecha || src.timestamp || src.createdAt || fallback.fecha || new Date().toISOString()),
-    usuario: String(src.usuario || fallback.usuario || ''),
-    faccion: String(src.faccion || fallback.faccion || ''),
-    sospechoso: String(src.sospechoso || fallback.sospechoso || ''),
-    motivo: String(src.motivo || fallback.motivo || ''),
+    id: String(
+      pickField(src, ['id', 'id_ticket', 'folio', 'ticketId']) || fallback.id || generateTicketId(),
+    ),
+    fecha: String(
+      pickField(src, ['fecha', 'timestamp', 'createdAt']) || fallback.fecha || new Date().toISOString(),
+    ),
+    usuario: String(pickField(src, ['usuario']) || fallback.usuario || ''),
+    faccion: String(pickField(src, ['faccion', 'facción']) || fallback.faccion || ''),
+    sospechoso: String(pickField(src, ['sospechoso', 'suspect']) || fallback.sospechoso || ''),
+    motivo: String(pickField(src, ['motivo', 'reason']) || fallback.motivo || ''),
   };
 }
 
@@ -46,7 +62,9 @@ function readLocalTickets() {
   const raw = fs.readFileSync(filePath, 'utf8').trim();
   if (!raw) return [];
   const parsed = JSON.parse(raw);
-  if (!Array.isArray(parsed)) return [];
+  if (!Array.isArray(parsed)) {
+    throw new Error('Formato inválido en el archivo local de tickets.');
+  }
   return parsed.map((item) => normalizeTicket(item));
 }
 
@@ -151,7 +169,16 @@ export async function getMyTickets(usuario) {
 export async function listTickets() {
   if (isGasConfigured()) {
     const data = await callGas('list_tickets');
-    const list = Array.isArray(data?.tickets) ? data.tickets : [];
+    const list = Array.isArray(data?.tickets)
+      ? data.tickets
+      : Array.isArray(data?.rows)
+        ? data.rows
+        : null;
+    if (!list) {
+      const err = new Error('Respuesta inválida al listar los tickets.');
+      err.code = 'GAS_INVALID_RESPONSE';
+      throw err;
+    }
     return sortTicketsDesc(list.map((t) => normalizeTicket(t)));
   }
 

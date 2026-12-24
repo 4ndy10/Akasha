@@ -1,5 +1,5 @@
 const SCHEMA_VERSION = 1;
-const VALID_TABS = new Set(['boletin', 'evidencias', 'sospechosos', 'decodificador', 'perfil']);
+const VALID_TABS = new Set(['boletin', 'evidencias', 'sospechosos', 'tickets', 'decodificador', 'perfil']);
 const MAX_DISPLAY_NAME_LENGTH = 60;
 
 function storageKey(usuario) {

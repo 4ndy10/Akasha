@@ -11,6 +11,7 @@ const TABS = [
   { id: 'boletin', label: 'Boletín' },
   { id: 'evidencias', label: 'Evidencias' },
   { id: 'sospechosos', label: 'Sospechosos' },
+  { id: 'tickets', label: 'Tickets' },
   { id: 'decodificador', label: 'Decodificador' },
   { id: 'perfil', label: 'Perfil' },
 ];
@@ -49,6 +50,9 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
   let ticketMotivoDraft = '';
   let ticketSubmitFeedback = { text: '', isError: false };
   let openFactionPickers = new Set();
+  let publicSuspects = null;
+  let publicSuspectsLoading = false;
+  let publicSuspectsError = '';
   let boletinClickCount = 0;
   let boletinLastClickAt = 0;
   let boletinCodeLoading = false;
@@ -272,56 +276,43 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
     }
 
     if (tab === 'sospechosos') {
-      const items = caseState.sospechosos || [];
-      const active = items.find((i) => i.id === selectedItemId) || items[0] || null;
-      leftIndex.innerHTML = items.length
-        ? renderIndexList('Fichas de sospechosos', items, active?.id, 'nombre', 'area')
-        : `
-          <div class="profile-side-note">
-            <h3>Reportes de investigación</h3>
-            <p class="muted small">
-              Selecciona el retrato de la persona que consideres sospechosa dentro de su facción y registra los indicios encontrados.
-            </p>
-            <p class="muted small">
-              Puedes enviar nuevos tickets conforme avances en la investigación.
-            </p>
-          </div>
-        `;
-      rightPanel.innerHTML = `
-        ${
-          active
-            ? `
-              <article class="detail-sheet">
-                <header class="detail-head">
-                  <span class="node-pill is-sospechoso">${escapeHtml(active.area)}</span>
-                  <h2>${escapeHtml(active.nombre)}</h2>
-                  <p class="muted">${escapeHtml(active.rol)}</p>
-                </header>
-                <div class="suspect-portrait${active.avatar ? ' has-avatar' : ''}">
-                  <span class="suspect-monogram" aria-hidden="true">${escapeHtml(active.area.slice(0, 2).toUpperCase())}</span>
-                  ${
-                    active.avatar
-                      ? `<img
-                          src="${escapeAttr(active.avatar)}"
-                          alt="Retrato de ${escapeAttr(active.nombre)}"
-                          width="104"
-                          height="104"
-                          loading="lazy"
-                          class="suspect-avatar-img"
-                        />`
-                      : ''
-                  }
-                </div>
-                <p>${escapeHtml(active.resumen)}</p>
-              </article>
-            `
-            : '<p class="muted">En esta pestaña encontrarás a aquellas personas que hayan sido nombradas sospechosas de algo. Toma en cuenta las pistas recolectadas e indica a tu gerente inmediato sobre tus sospechas, se registrará en esta plataforma tu mención de manera anónima. :)</p>'
-        }
+      leftIndex.replaceChildren();
+      const sideNote = document.createElement('div');
+      sideNote.className = 'profile-side-note';
+      const sideTitle = document.createElement('h3');
+      sideTitle.textContent = 'Registro de sospechosos';
+      const sideP1 = document.createElement('p');
+      sideP1.className = 'muted small';
+      sideP1.textContent =
+        'En esta sección aparecen únicamente las personas mencionadas en los tickets de investigación.';
+      const sideP2 = document.createElement('p');
+      sideP2.className = 'muted small';
+      sideP2.textContent =
+        'Todos los señalamientos se muestran de forma estrictamente anónima.';
+      sideNote.append(sideTitle, sideP1, sideP2);
+      leftIndex.appendChild(sideNote);
 
-        <section class="ticket-composer" aria-labelledby="ticket-composer-title">
+      mountPublicSuspects(rightPanel);
+      return;
+    }
+
+    if (tab === 'tickets') {
+      leftIndex.innerHTML = `
+        <div class="profile-side-note">
+          <h3>Tickets de investigación</h3>
+          <p class="muted small">
+            Selecciona el retrato de la persona que consideres sospechosa dentro de su facción y registra los indicios encontrados.
+          </p>
+          <p class="muted small">
+            Puedes enviar nuevos tickets conforme avances en la investigación.
+          </p>
+        </div>
+      `;
+      rightPanel.innerHTML = `
+        <section class="ticket-composer is-standalone" aria-labelledby="ticket-composer-title">
           <header class="detail-head ticket-head">
-            <h2 id="ticket-composer-title">Enviar ticket de sospechoso</h2>
-            <p class="muted small">Elige un retrato dentro de su facción y describe los indicios o pruebas encontradas.</p>
+            <h2 id="ticket-composer-title">Tickets</h2>
+            <p class="muted small">Enviar ticket de sospechoso: elige un retrato dentro de su facción y describe los indicios o pruebas encontradas.</p>
           </header>
 
           <form class="ticket-form" data-role="ticket-form" novalidate>
@@ -363,7 +354,6 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
           <ul class="my-tickets-list" data-role="my-tickets-list"></ul>
         </section>
       `;
-      bindBrokenImageFallback(rightPanel, '.suspect-avatar-img');
       bindSuspectTickets(rightPanel);
       return;
     }
@@ -473,6 +463,161 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
         });
       }
     }
+  }
+
+  function mountPublicSuspects(panel) {
+    panel.replaceChildren();
+
+    const section = document.createElement('section');
+    section.className = 'public-suspects-section';
+    section.setAttribute('aria-labelledby', 'public-suspects-title');
+
+    const head = document.createElement('header');
+    head.className = 'detail-head';
+
+    const title = document.createElement('h2');
+    title.id = 'public-suspects-title';
+    title.textContent = 'Sospechosos';
+
+    const sub = document.createElement('p');
+    sub.className = 'muted small';
+    sub.textContent = 'Menciones anónimas registradas a partir de los reportes recibidos.';
+
+    head.append(title, sub);
+
+    const body = document.createElement('div');
+    body.className = 'public-suspects-body';
+    body.setAttribute('aria-live', 'polite');
+
+    section.append(head, body);
+    panel.appendChild(section);
+
+    function renderBody() {
+      body.replaceChildren();
+
+      if (publicSuspectsLoading && !publicSuspects) {
+        const p = document.createElement('p');
+        p.className = 'muted small public-suspects-state';
+        p.textContent = 'Cargando sospechosos…';
+        body.appendChild(p);
+        return;
+      }
+
+      if (publicSuspectsError && !publicSuspects) {
+        const errWrap = document.createElement('div');
+        errWrap.className = 'public-suspects-error';
+
+        const p = document.createElement('p');
+        p.className = 'inline-note is-error';
+        p.textContent = publicSuspectsError;
+
+        const retryBtn = document.createElement('button');
+        retryBtn.type = 'button';
+        retryBtn.className = 'btn-secondary btn-compact';
+        retryBtn.textContent = 'Reintentar';
+        retryBtn.addEventListener('click', () => {
+          loadPublicSuspects(true);
+        });
+
+        errWrap.append(p, retryBtn);
+        body.appendChild(errWrap);
+        return;
+      }
+
+      const list = Array.isArray(publicSuspects) ? publicSuspects : [];
+      if (!list.length) {
+        const p = document.createElement('p');
+        p.className = 'muted public-suspects-state';
+        p.textContent = 'Aún no hay sospechosos registrados.';
+        body.appendChild(p);
+        return;
+      }
+
+      const grid = document.createElement('div');
+      grid.className = 'public-suspects-grid';
+
+      for (const suspect of list) {
+        const card = document.createElement('article');
+        card.className = 'public-suspect-card';
+
+        const cardHead = document.createElement('div');
+        cardHead.className = 'public-suspect-head';
+
+        const avatarWrap = document.createElement('div');
+        avatarWrap.className = suspect.avatar
+          ? 'public-suspect-avatar has-avatar'
+          : 'public-suspect-avatar';
+
+        const initialsSpan = document.createElement('span');
+        initialsSpan.className = 'public-suspect-initials';
+        initialsSpan.setAttribute('aria-hidden', 'true');
+        initialsSpan.textContent = getInitials(suspect.nombre);
+        avatarWrap.appendChild(initialsSpan);
+
+        if (suspect.avatar) {
+          const img = document.createElement('img');
+          img.src = suspect.avatar;
+          img.alt = `Retrato de ${suspect.nombre}`;
+          img.width = 64;
+          img.height = 64;
+          img.loading = 'lazy';
+          img.className = 'public-suspect-avatar-img';
+          avatarWrap.appendChild(img);
+        }
+
+        const nameEl = document.createElement('h3');
+        nameEl.className = 'public-suspect-name';
+        nameEl.setAttribute('translate', 'no');
+        nameEl.textContent = suspect.nombre;
+
+        cardHead.append(avatarWrap, nameEl);
+
+        const notesList = document.createElement('ul');
+        notesList.className = 'public-suspect-notes';
+
+        for (const motivo of suspect.motivos || []) {
+          const li = document.createElement('li');
+          li.className = 'public-suspect-note';
+          li.textContent = motivo;
+          notesList.appendChild(li);
+        }
+
+        card.append(cardHead, notesList);
+        grid.appendChild(card);
+      }
+
+      body.appendChild(grid);
+      bindBrokenImageFallback(body, '.public-suspect-avatar-img');
+    }
+
+    async function loadPublicSuspects(force = false) {
+      if (publicSuspectsLoading) return;
+      if (!force && publicSuspects) {
+        renderBody();
+      }
+      publicSuspectsLoading = true;
+      publicSuspectsError = '';
+      renderBody();
+
+      const res = await api.getPublicSuspects();
+      publicSuspectsLoading = false;
+
+      if (!res?.ok || !Array.isArray(res.suspects)) {
+        publicSuspectsError = res?.error || 'No se pudo cargar la lista de sospechosos.';
+        if (localState.activeTab === 'sospechosos' && panel.contains(body)) {
+          renderBody();
+        }
+        return;
+      }
+
+      publicSuspects = res.suspects;
+      if (localState.activeTab === 'sospechosos' && panel.contains(body)) {
+        renderBody();
+      }
+    }
+
+    renderBody();
+    loadPublicSuspects(true);
   }
 
   function bindSuspectTickets(panel) {
@@ -702,6 +847,7 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
       }
 
       myTickets = [res.ticket, ...(myTickets || [])];
+      publicSuspects = null;
       selectedSuspectId = '';
       ticketMotivoDraft = '';
       motivoInput.value = '';

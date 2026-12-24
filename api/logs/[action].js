@@ -158,6 +158,28 @@ function buildArchivo11Payload() {
   };
 }
 
+function buildPrivateThreadPreview(accounts) {
+  const chat = readServerData('archivo_11_chat.json');
+  const avatarByName = new Map(accounts.map((acc) => [acc.nombreVisible, acc.avatar || null]));
+  const contactName = chat.contact || 'Blade';
+  const msgs = Array.isArray(chat.messages) ? chat.messages : [];
+  const last = msgs[msgs.length - 1] || null;
+  const lastMessage = last
+    ? (last.parts || [])
+        .map((p) => (p.type === 'br' ? ' ' : p.text || ''))
+        .join('')
+        .replace(/\s+/g, ' ')
+        .trim()
+    : '';
+  return {
+    id: 'archivo-11',
+    title: contactName,
+    avatar: avatarByName.get(contactName) || null,
+    lastMessage,
+    lastTime: last?.time || '',
+  };
+}
+
 export async function handleAkashaChat(req, res) {
   if (req.method !== 'GET') {
     return sendJson(res, 405, { error: 'Método no permitido.' });
@@ -206,7 +228,8 @@ export async function handleAkashaChat(req, res) {
     }),
   }));
 
-  return sendJson(res, 200, {
+  const privateUnlocked = isArchivo11Unlocked(req, session);
+  const payload = {
     group: {
       title: chat.group?.title || "Gerencia · /Wrio's 2032",
       date: chat.group?.date || '14 de diciembre de 2032',
@@ -219,7 +242,14 @@ export async function handleAkashaChat(req, res) {
       area: session.faccion || 'Taller',
       timestamp: new Date().toISOString(),
     },
-  });
+    privateUnlocked,
+  };
+
+  if (privateUnlocked) {
+    payload.privateThreadPreview = buildPrivateThreadPreview(accounts);
+  }
+
+  return sendJson(res, 200, payload);
 }
 
 export async function handleBoletinCode(req, res) {
