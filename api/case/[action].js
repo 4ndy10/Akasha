@@ -9,7 +9,7 @@ import {
   sendJson,
 } from '../../server/lib.js';
 import { isGasConfigured } from '../../server/lib/passwordStore.js';
-import { listTickets } from '../../server/lib/ticketStore.js';
+import { isHiddenTicket, listTickets } from '../../server/lib/ticketStore.js';
 
 function normalizeSuspectKey(value) {
   return String(value || '')
@@ -99,6 +99,7 @@ export async function handleCaseSospechosos(req, res) {
     const grouped = new Map();
 
     for (const row of tickets) {
+      if (isHiddenTicket(row)) continue;
       const suspectKey = normalizeSuspectKey(row?.sospechoso);
       const motivo = String(row?.motivo || '').trim();
       if (!suspectKey || !motivo) continue;

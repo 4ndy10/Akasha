@@ -8,7 +8,7 @@ import {
   sendJson,
 } from '../../server/lib.js';
 import { listClaimed, resetPassword } from '../../server/lib/passwordStore.js';
-import { listTickets } from '../../server/lib/ticketStore.js';
+import { isHiddenTicket, listTickets } from '../../server/lib/ticketStore.js';
 
 export async function handleAccountsStatus(req, res) {
   if (req.method !== 'GET') {
@@ -111,7 +111,7 @@ export async function handleStaffTickets(req, res) {
   try {
     const { accounts } = readServerData('accounts.json');
     const byUsuario = new Map(accounts.map((acc) => [acc.usuario, acc]));
-    const tickets = await listTickets();
+    const tickets = (await listTickets()).filter((t) => !isHiddenTicket(t));
 
     const enriched = tickets.map((t) => {
       const sender = byUsuario.get(t.usuario);

@@ -126,7 +126,9 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
                       </a>
                       <h1 class="binder-title">Terminal Akasha</h1>
                     </div>
-                    <p class="faction-badge">${escapeHtml(user.faccion)}</p>
+                    <p class="faction-badge-wrap">
+                      <a href="/consola-acceso" class="faction-badge faction-badge-link">${escapeHtml(user.faccion)}</a>
+                    </p>
                     <p class="muted small">${escapeHtml(FACTION_NOTES[user.faccion] || 'Registro operativo del taller.')}</p>
                   </div>
                 </div>
@@ -226,7 +228,7 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
     }
 
     if (tab === 'evidencias') {
-      const items = (caseState.evidencias || []).filter((e) => user.rol === 'staff' || !e.hidden);
+      const items = caseState.evidencias || [];
       const active = items.find((i) => i.id === selectedItemId) || items[0] || null;
       leftIndex.innerHTML = renderIndexList('Evidencias registradas', items, active?.id, 'titulo', 'etiqueta');
       rightPanel.innerHTML = active
@@ -237,11 +239,6 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
                 <span class="node-pill is-${active.tipoNodo === 'objeto' ? 'objeto' : 'pista'}">
                   ${active.tipoNodo === 'objeto' ? 'Objeto' : 'Pista'}
                 </span>
-                ${
-                  user.rol === 'staff' && active.hidden
-                    ? '<span class="node-pill is-hidden-staff">Oculta para participantes</span>'
-                    : ''
-                }
               </div>
               <h2>${escapeHtml(active.titulo)}</h2>
               <p class="muted">${escapeHtml(active.etiqueta || '')}</p>
@@ -449,7 +446,7 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
               </button>
             </div>
 
-            <p class="inline-note" data-role="profile-feedback" aria-live="polite"></p>
+            <p class="inline-note" data-role="profile-feedback" role="status" aria-live="polite"></p>
           </form>
         </article>
       `;
@@ -873,15 +870,39 @@ export function renderCuaderno(root, { user, initialCaseState, api }) {
     const feedback = panel.querySelector('[data-role="profile-feedback"]');
     if (!form || !input || !restoreBtn || !feedback) return;
 
-    form.addEventListener('submit', (ev) => {
+    let submitting = false;
+
+    form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const next = input.value.replace(/\s+/g, ' ').trim();
+      if (submitting) return;
+      const rawValue = input.value;
+      const next = rawValue.replace(/\s+/g, ' ').trim();
       if (!next) {
         feedback.textContent = 'Escribe un nombre visible para guardar.';
         feedback.className = 'inline-note is-error';
         input.focus();
         return;
       }
+
+      submitting = true;
+      let secretRes = null;
+      try {
+        if (typeof api.checkPerfilRegistro === 'function') {
+          secretRes = await api.checkPerfilRegistro(rawValue);
+        }
+      } catch {
+        secretRes = null;
+      } finally {
+        submitting = false;
+      }
+
+      if (secretRes?.ok && secretRes.unlocked === true) {
+        input.value = displayName;
+        feedback.textContent = typeof secretRes.message === 'string' ? secretRes.message : '';
+        feedback.className = 'inline-note';
+        return;
+      }
+
       displayName = saveProfileName(user.usuario, next);
       input.value = displayName;
       syncDisplayedName();
@@ -1444,7 +1465,6 @@ function renderIndexList(heading, items, activeId, titleField, metaField) {
                 >
                   <span class="index-item-title">${escapeHtml(item[titleField] || '')}</span>
                   ${item[metaField] ? `<span class="index-item-meta">${escapeHtml(item[metaField])}</span>` : ''}
-                  ${item.hidden ? '<span class="index-item-hidden-tag">Oculta para participantes</span>' : ''}
                 </button>
               </li>
             `,

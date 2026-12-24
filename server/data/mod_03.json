@@ -1,0 +1,64 @@
+{
+  "m3-p1": {
+    "instruction": "Asocia cada responsable con su sector exacto usando las pistas. Toca cada casilla para alternar vacío, ✗ o ✓.",
+    "people": [
+      { "id": "alhaitham", "name": "Alhaitham", "avatar": "/assets/retratos/Alhaitham_PFP.webp" },
+      { "id": "drratio", "name": "Dr. Ratio", "avatar": "/assets/retratos/DrRatio_PFP.webp" },
+      { "id": "phainon", "name": "Phainon", "avatar": "/assets/retratos/Phainon_PFP.webp" },
+      { "id": "itto", "name": "Itto", "accountName": "Arataki Itto" }
+    ],
+    "sectors": ["Calderas", "Ensamblaje", "Archivo", "Subestación"],
+    "clues": [
+      "Alhaitham no estuvo en Calderas ni en Ensamblaje.",
+      "Dr. Ratio no trabajó en Archivo ni en Ensamblaje.",
+      "Quien auditó la Subestación no fue Alhaitham ni Phainon.",
+      "Itto no estuvo en Subestación ni en Ensamblaje.",
+      "Phainon no cubrió el sector de Calderas."
+    ],
+    "solution": [2, 3, 1, 0]
+  },
+  "m3-p2": {
+    "size": 8,
+    "instruction": "Reconstruye el mapa de sectores dañados usando las pistas numéricas de cada fila y columna. Alterna entre Rellenar ■ y Marcar ✕.",
+    "silhouetteLabel": "Núcleo térmico del taller",
+    "matrix": [
+      [0, 0, 1, 1, 1, 1, 0, 0],
+      [0, 1, 1, 0, 0, 1, 1, 0],
+      [1, 1, 0, 1, 1, 0, 1, 1],
+      [1, 0, 1, 1, 1, 1, 0, 1],
+      [1, 0, 1, 0, 0, 1, 0, 1],
+      [1, 1, 0, 1, 1, 0, 1, 1],
+      [0, 1, 1, 1, 1, 1, 1, 0],
+      [0, 0, 1, 1, 1, 1, 0, 0]
+    ]
+  },
+  "m3-p3": {
+    "size": 6,
+    "targetCount": 6,
+    "beaconSrc": "/assets/emblems/emblem_lostwing_queen.png",
+    "instruction": "Despliega 6 balizas en la cuadrícula evitando los sectores bloqueados, sin que dos balizas compartan fila, columna ni diagonal.",
+    "obstacles": [
+      [0, 2],
+      [1, 0],
+      [2, 1],
+      [4, 3]
+    ],
+    "solution": [
+      [0, 1],
+      [1, 3],
+      [2, 5],
+      [3, 0],
+      [4, 2],
+      [5, 4]
+    ]
+  },
+  "m3-p4": {
+    "gridSize": 12,
+    "maxPings": 5,
+    "instruction": "Toca una coordenada del sonar y pulsa Emitir ping (máx. 5) para medir la distancia exacta al objetivo. Cuando lo triangules, selecciónalo y pulsa Confirmar punto.",
+    "target": {
+      "row": 4,
+      "col": 8
+    }
+  }
+}

@@ -746,6 +746,121 @@
         border-right: 8px solid transparent;
       }
 
+      .message-row.is-right .bubble.is-v50-human {
+        --sender-color: #fb923c;
+        background: rgba(234, 88, 12, 0.16);
+        border-color: rgba(251, 146, 60, 0.45);
+        border-right: 3px solid #fb923c;
+      }
+
+      .message-row.is-right:not(.is-grouped) .bubble.is-v50-human::before {
+        border-top-color: #fb923c;
+        right: -9px;
+      }
+
+      .message-row.is-left .bubble.is-v50-bot {
+        --sender-color: #f87171;
+        background: rgba(220, 38, 38, 0.16);
+        border-color: rgba(248, 113, 113, 0.45);
+        border-left: 3px solid #f87171;
+      }
+
+      .message-row.is-left:not(.is-grouped) .bubble.is-v50-bot::before {
+        border-top-color: #f87171;
+        left: -9px;
+      }
+
+      .date-divider-wrap.is-inline-date {
+        margin: 1.1rem 0 0.6rem;
+      }
+
+      .v50-end-sentinel {
+        width: 100%;
+        height: 1px;
+        pointer-events: none;
+      }
+
+      /* Critical CRT overlay alert */
+      .crt-alert-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        background: rgba(6, 4, 6, 0.86);
+        backdrop-filter: blur(4px);
+        display: grid;
+        place-items: center;
+        padding: 1.25rem;
+      }
+
+      .crt-alert-backdrop[hidden] {
+        display: none;
+      }
+
+      .crt-alert-card {
+        position: relative;
+        width: min(100%, 540px);
+        background:
+          repeating-linear-gradient(
+            0deg,
+            rgba(248, 113, 113, 0.045) 0px,
+            rgba(248, 113, 113, 0.045) 1px,
+            transparent 1px,
+            transparent 3px
+          ),
+          radial-gradient(circle at 50% 0%, rgba(220, 38, 38, 0.2), rgba(14, 8, 10, 0.96) 72%);
+        border: 1.5px solid rgba(248, 113, 113, 0.72);
+        border-radius: 10px;
+        padding: 1.65rem 1.45rem 1.4rem;
+        text-align: center;
+        box-shadow:
+          0 0 0 1px rgba(248, 113, 113, 0.18),
+          0 0 38px rgba(220, 38, 38, 0.34),
+          0 24px 54px rgba(0, 0, 0, 0.72);
+      }
+
+      .crt-alert-tag {
+        margin: 0 0 0.7rem;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #f87171;
+      }
+
+      .crt-alert-msg {
+        margin: 0 0 1.4rem;
+        font-family: var(--font-mono);
+        font-size: 0.95rem;
+        font-weight: 500;
+        line-height: 1.55;
+        letter-spacing: 0.03em;
+        color: #fee2e2;
+        text-shadow: 0 0 10px rgba(248, 113, 113, 0.35);
+      }
+
+      .crt-alert-btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.58rem 1.4rem;
+        border-radius: 8px;
+        border: 1px solid rgba(248, 113, 113, 0.7);
+        background: rgba(220, 38, 38, 0.26);
+        color: #fef2f2;
+        font-family: var(--font-mono);
+        font-size: 0.84rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 140ms ease, border-color 140ms ease;
+      }
+
+      .crt-alert-btn:hover {
+        background: rgba(220, 38, 38, 0.42);
+        border-color: #fca5a5;
+      }
+
       .sender-name {
         display: block;
         font-size: 0.8rem;
@@ -1189,12 +1304,23 @@
       </div>
     </div>
 
+    <div id="crt-alert-backdrop" class="crt-alert-backdrop" hidden>
+      <div class="crt-alert-card" role="alertdialog" aria-modal="true" aria-labelledby="crt-alert-msg">
+        <p class="crt-alert-tag">ALERTA DE CONSOLA</p>
+        <p id="crt-alert-msg" class="crt-alert-msg"></p>
+        <button type="button" id="crt-alert-close" class="crt-alert-btn">Entendido</button>
+      </div>
+    </div>
+
     <script type="module">
       const app = document.getElementById('app');
       const modalBackdrop = document.getElementById('modal-backdrop');
       const modalTitle = document.getElementById('modal-title');
       const modalList = document.getElementById('modal-list');
       const modalClose = document.getElementById('modal-close');
+      const crtAlertBackdrop = document.getElementById('crt-alert-backdrop');
+      const crtAlertMsg = document.getElementById('crt-alert-msg');
+      const crtAlertClose = document.getElementById('crt-alert-close');
 
       let lastFocusedEl = null;
 
@@ -1364,8 +1490,29 @@
       modalBackdrop.addEventListener('click', (ev) => {
         if (ev.target === modalBackdrop) closeModal();
       });
+
+      function openCriticalCrtAlert(message) {
+        crtAlertMsg.textContent = message || '';
+        crtAlertBackdrop.hidden = false;
+        crtAlertClose.focus();
+      }
+
+      function closeCriticalCrtAlert() {
+        if (crtAlertBackdrop.hidden) return;
+        crtAlertBackdrop.hidden = true;
+        crtAlertMsg.textContent = '';
+      }
+
+      crtAlertClose.addEventListener('click', closeCriticalCrtAlert);
+
       document.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Escape') closeModal();
+        if (ev.key === 'Escape') {
+          if (!crtAlertBackdrop.hidden) {
+            closeCriticalCrtAlert();
+            return;
+          }
+          closeModal();
+        }
       });
 
       function renderLockedView(message) {
@@ -1438,15 +1585,31 @@
           });
         }
 
+        let v50ThreadId = null;
+        if (groupData.ittoUnlocked === true && groupData.ittoThreadPreview) {
+          const preview = groupData.ittoThreadPreview;
+          v50ThreadId = preview.id || 'itto-v50';
+          threads.push({
+            id: v50ThreadId,
+            kind: 'v50',
+            title: preview.title,
+            avatar: preview.avatar || null,
+            lastTime: preview.lastTime || '',
+            lastMessage: preview.lastMessage || '',
+          });
+        }
+
         const requestedChat = new URLSearchParams(window.location.search).get('chat');
         const privateThreadId =
           groupData.privateUnlocked === true && groupData.privateThreadPreview
             ? groupData.privateThreadPreview.id || 'archivo-11'
             : null;
-        let activeThreadId =
-          privateThreadId && requestedChat === 'archivo-11' ? privateThreadId : 'group';
-
-        if (!privateThreadId && window.location.search) {
+        let activeThreadId = 'group';
+        if (privateThreadId && requestedChat === 'archivo-11') {
+          activeThreadId = privateThreadId;
+        } else if (v50ThreadId && requestedChat === 'itto-v50') {
+          activeThreadId = v50ThreadId;
+        } else if (window.location.search) {
           window.history.replaceState(null, '', '/registro-akasha');
         }
 
@@ -1454,6 +1617,15 @@
         let privateChatCache = null;
         let privateChatLoading = false;
         let privateChatError = '';
+
+        let v50ChatCache = null;
+        let v50ChatLoading = false;
+        let v50ChatError = '';
+        let v50RevokeTimer = null;
+        let v50Observer = null;
+        let v50ScrollHandler = null;
+        let v50TimerStarted = false;
+        let v50RevokeSent = false;
 
         document.title = `${group.title} · Terminal Akasha`;
         app.replaceChildren();
@@ -2022,11 +2194,299 @@
           }
         }
 
+        function clearV50Watchers() {
+          if (v50RevokeTimer !== null) {
+            window.clearTimeout(v50RevokeTimer);
+            v50RevokeTimer = null;
+          }
+          if (v50Observer) {
+            v50Observer.disconnect();
+            v50Observer = null;
+          }
+          if (v50ScrollHandler) {
+            chatCanvas.removeEventListener('scroll', v50ScrollHandler);
+            v50ScrollHandler = null;
+          }
+          v50TimerStarted = false;
+        }
+
+        function renderMultilineText(container, text) {
+          const lines = String(text ?? '').split('\n');
+          lines.forEach((line, idx) => {
+            if (idx > 0) container.appendChild(document.createElement('br'));
+            container.appendChild(document.createTextNode(line));
+          });
+        }
+
+        function revokeAndCloseV50(warningText, { skipServerRevoke = false } = {}) {
+          clearV50Watchers();
+
+          if (!skipServerRevoke && !v50RevokeSent) {
+            v50RevokeSent = true;
+            fetch('/api/logs/itto-v50', {
+              method: 'POST',
+              credentials: 'same-origin',
+              keepalive: true,
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({ action: 'revoke' }),
+            }).catch(() => {});
+          }
+
+          const idx = threads.findIndex((t) => t.kind === 'v50');
+          if (idx !== -1) threads.splice(idx, 1);
+          v50ThreadId = null;
+          v50ChatCache = null;
+          v50ChatLoading = false;
+          v50ChatError = '';
+          groupData.ittoUnlocked = false;
+          delete groupData.ittoThreadPreview;
+
+          activeThreadId = 'group';
+          window.history.replaceState(null, '', '/registro-akasha');
+          renderThreadList();
+          renderGroupPane();
+          if (warningText) {
+            openCriticalCrtAlert(warningText);
+          }
+        }
+
+        function renderV50Pane() {
+          clearV50Watchers();
+
+          const preview = groupData.ittoThreadPreview;
+          const threadTitle = v50ChatCache?.title || preview?.title || '';
+          const threadAvatar = v50ChatCache?.avatar || preview?.avatar || null;
+
+          document.title = `${threadTitle || 'Registro'} · Terminal Akasha`;
+          paneHeader.replaceChildren();
+          chatCanvas.replaceChildren();
+
+          paneHeader.appendChild(createMobileBackButton());
+
+          const contactWrap = document.createElement('div');
+          contactWrap.className = 'contact-header-wrap';
+          contactWrap.appendChild(createAvatar(threadAvatar, threadTitle, 'pane-avatar is-person'));
+
+          const contactMeta = document.createElement('div');
+          contactMeta.className = 'contact-header-meta';
+
+          const nameEl = document.createElement('h1');
+          nameEl.className = 'pane-title';
+          nameEl.textContent = threadTitle;
+
+          const subEl = document.createElement('p');
+          subEl.className = 'contact-subtitle';
+          subEl.textContent = 'Registro restringido · Solo lectura';
+
+          contactMeta.append(nameEl, subEl);
+          contactWrap.appendChild(contactMeta);
+          paneHeader.appendChild(contactWrap);
+
+          const inner = document.createElement('div');
+          inner.className = 'chat-canvas-inner';
+
+          if (v50ChatLoading && !v50ChatCache) {
+            const p = document.createElement('p');
+            p.className = 'pane-loading';
+            p.textContent = 'Cargando registro…';
+            inner.appendChild(p);
+            chatCanvas.appendChild(inner);
+            return;
+          }
+
+          if (v50ChatError && !v50ChatCache) {
+            const p = document.createElement('p');
+            p.className = 'pane-loading';
+            p.textContent = v50ChatError;
+            inner.appendChild(p);
+            chatCanvas.appendChild(inner);
+            return;
+          }
+
+          if (!v50ChatCache) {
+            chatCanvas.appendChild(inner);
+            return;
+          }
+
+          const chat = v50ChatCache;
+          const list = document.createElement('ol');
+          list.className = 'message-list';
+          list.setAttribute('aria-label', `Mensajes de ${chat.title || 'registro'}`);
+
+          let lastDateLabel = null;
+          let prevSender = null;
+          let prevTime = null;
+          let isFirstDate = true;
+
+          for (const msg of chat.messages || []) {
+            if (msg.dateLabel && msg.dateLabel !== lastDateLabel) {
+              const dateLi = document.createElement('li');
+              dateLi.className = isFirstDate ? 'date-divider-wrap' : 'date-divider-wrap is-inline-date';
+              const datePill = document.createElement('span');
+              datePill.className = 'date-divider';
+              datePill.textContent = msg.dateLabel;
+              dateLi.appendChild(datePill);
+              list.appendChild(dateLi);
+              lastDateLabel = msg.dateLabel;
+              prevSender = null;
+              prevTime = null;
+              isFirstDate = false;
+            }
+
+            const sameRun = prevSender === msg.sender && prevTime === msg.time;
+            prevSender = msg.sender;
+            prevTime = msg.time;
+
+            const isHuman = msg.tone === 'human';
+            const li = document.createElement('li');
+            li.className = `message-row ${isHuman ? 'is-right' : 'is-left'}${sameRun ? ' is-grouped' : ''}`;
+
+            if (sameRun) {
+              const spacer = document.createElement('div');
+              spacer.className = 'avatar-slot is-spacer';
+              spacer.setAttribute('aria-hidden', 'true');
+              li.appendChild(spacer);
+            } else {
+              li.appendChild(createAvatar(chat.avatar, msg.sender, 'avatar-slot'));
+            }
+
+            const col = document.createElement('div');
+            col.className = 'bubble-col';
+
+            const bubble = document.createElement('article');
+            const toneClass = isHuman ? 'is-v50-human' : 'is-v50-bot';
+            bubble.className = `bubble ${toneClass}`;
+
+            if (!sameRun) {
+              const senderEl = document.createElement('span');
+              senderEl.className = 'sender-name';
+              senderEl.textContent = msg.sender;
+              bubble.appendChild(senderEl);
+            }
+
+            const bodyEl = document.createElement('p');
+            bodyEl.className = 'msg-body';
+            renderMultilineText(bodyEl, msg.text);
+
+            const metaEl = document.createElement('div');
+            metaEl.className = 'msg-meta';
+            const timeEl = document.createElement('time');
+            timeEl.className = 'msg-time';
+            timeEl.textContent = msg.time;
+            metaEl.appendChild(timeEl);
+
+            bubble.append(bodyEl, metaEl);
+            col.appendChild(bubble);
+            li.appendChild(col);
+            list.appendChild(li);
+          }
+
+          const sentinel = document.createElement('div');
+          sentinel.className = 'v50-end-sentinel';
+          sentinel.setAttribute('aria-hidden', 'true');
+
+          inner.append(list, sentinel);
+          chatCanvas.appendChild(inner);
+          chatCanvas.scrollTop = 0;
+
+          const delayMs = Number(chat.warningDelayMs) > 0 ? Number(chat.warningDelayMs) : 2500;
+          const warningMessage = chat.warningMessage || '';
+
+          function scheduleRevokeOnce() {
+            if (v50TimerStarted || activeThreadId !== v50ThreadId) return;
+            v50TimerStarted = true;
+            if (v50Observer) {
+              v50Observer.disconnect();
+              v50Observer = null;
+            }
+            if (v50ScrollHandler) {
+              chatCanvas.removeEventListener('scroll', v50ScrollHandler);
+              v50ScrollHandler = null;
+            }
+            v50RevokeTimer = window.setTimeout(() => {
+              v50RevokeTimer = null;
+              if (activeThreadId === v50ThreadId) {
+                revokeAndCloseV50(warningMessage);
+              }
+            }, delayMs);
+          }
+
+          function isNearBottom() {
+            if (chatCanvas.clientHeight <= 0 || chatCanvas.scrollHeight <= 0) return false;
+            return chatCanvas.scrollTop + chatCanvas.clientHeight >= chatCanvas.scrollHeight - 24;
+          }
+
+          v50ScrollHandler = () => {
+            if (isNearBottom()) scheduleRevokeOnce();
+          };
+          chatCanvas.addEventListener('scroll', v50ScrollHandler, { passive: true });
+
+          if (typeof window.IntersectionObserver === 'function') {
+            v50Observer = new window.IntersectionObserver(
+              (entries) => {
+                if (
+                  chatCanvas.clientHeight > 0 &&
+                  entries.some((entry) => entry.isIntersecting && entry.intersectionRatio > 0) &&
+                  isNearBottom()
+                ) {
+                  scheduleRevokeOnce();
+                }
+              },
+              { root: chatCanvas, threshold: 0.1 },
+            );
+            v50Observer.observe(sentinel);
+          }
+
+          window.requestAnimationFrame(() => {
+            if (activeThreadId === v50ThreadId && isNearBottom()) {
+              scheduleRevokeOnce();
+            }
+          });
+        }
+
+        async function loadV50Chat() {
+          if (v50ChatLoading || v50ChatCache) return;
+          v50ChatLoading = true;
+          v50ChatError = '';
+          if (activeThreadId === v50ThreadId) renderV50Pane();
+
+          try {
+            const res = await fetch('/api/logs/itto-v50', {
+              method: 'GET',
+              credentials: 'same-origin',
+              headers: { Accept: 'application/json' },
+            });
+            const data = await res.json().catch(() => null);
+            v50ChatLoading = false;
+            if (res.status === 401) {
+              renderLockedView(data?.error);
+              return;
+            }
+            if (res.status === 403) {
+              revokeAndCloseV50('', { skipServerRevoke: true });
+              return;
+            }
+            if (!res.ok || !data || data.locked !== false) {
+              v50ChatError = 'No se pudo cargar la conversación.';
+              if (activeThreadId === v50ThreadId) renderV50Pane();
+              return;
+            }
+            v50ChatCache = data;
+            if (activeThreadId === v50ThreadId) renderV50Pane();
+          } catch {
+            v50ChatLoading = false;
+            v50ChatError = 'No se pudo conectar con la Terminal Akasha.';
+            if (activeThreadId === v50ThreadId) renderV50Pane();
+          }
+        }
+
         function syncHistoryForThread(threadId) {
-          const targetUrl =
-            privateThreadId && threadId === privateThreadId
-              ? '/registro-akasha?chat=archivo-11'
-              : '/registro-akasha';
+          let targetUrl = '/registro-akasha';
+          if (privateThreadId && threadId === privateThreadId) {
+            targetUrl = '/registro-akasha?chat=archivo-11';
+          } else if (v50ThreadId && threadId === v50ThreadId) {
+            targetUrl = '/registro-akasha?chat=itto-v50';
+          }
           const current = `${window.location.pathname}${window.location.search}`;
           if (current !== targetUrl) {
             window.history.replaceState(null, '', targetUrl);
@@ -2034,11 +2494,17 @@
         }
 
         function selectThread(threadId) {
+          if (threadId !== v50ThreadId) {
+            clearV50Watchers();
+          }
           activeThreadId = threadId;
           syncHistoryForThread(threadId);
           renderThreadList();
           if (threadId === 'group') {
             renderGroupPane();
+          } else if (v50ThreadId && threadId === v50ThreadId) {
+            renderV50Pane();
+            loadV50Chat();
           } else {
             renderPrivatePane();
             loadPrivateChat();
@@ -2053,6 +2519,10 @@
         renderThreadList();
         if (activeThreadId === 'group') {
           renderGroupPane();
+        } else if (v50ThreadId && activeThreadId === v50ThreadId) {
+          syncHistoryForThread(activeThreadId);
+          renderV50Pane();
+          loadV50Chat();
         } else {
           syncHistoryForThread(activeThreadId);
           renderPrivatePane();

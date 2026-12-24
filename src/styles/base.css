@@ -835,6 +835,40 @@ fieldset legend {
   margin-bottom: 0.3rem;
 }
 
+.faction-badge-wrap {
+  margin: 0 0 0.3rem;
+  line-height: 1;
+}
+
+.faction-badge-link {
+  margin-bottom: 0;
+  cursor: default;
+  text-decoration: none;
+  color: #fdfbf7;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.faction-badge-link:hover,
+.faction-badge-link:active,
+.faction-badge-link:visited {
+  background: var(--accent);
+  color: #fdfbf7;
+  text-decoration: none;
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.faction-badge-link:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.faction-badge-link:focus-visible {
+  outline: 2px solid var(--accent-dark);
+  outline-offset: 2px;
+}
+
 .subphase-box {
   background: var(--paper-alt);
   border: 1px solid var(--paper-rule);

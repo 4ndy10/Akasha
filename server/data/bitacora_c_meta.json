@@ -9,10 +9,14 @@
     "phase1Title": "GIVE GIFTS",
     "phase2Title": "GIVE GIFTS ?",
     "giftsPerChildPerCycle": 3,
+    "elfSpeedPxPerSec": 92,
     "reopenDelayMs": 5000,
     "fireDurationMs": 7500,
     "impactDurationMs": 220,
     "snowDurationMs": 4000,
+    "finalWord": "VENTISCA",
+    "finalWordAlpha": 0.13,
+    "wordDurationMs": 4500,
     "redirectTo": "/archivo-11"
   }
 }

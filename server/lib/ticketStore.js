@@ -32,8 +32,13 @@ function pickField(obj, names) {
   return '';
 }
 
+export function isHiddenTicket(ticket) {
+  return String(ticket?.estado || '').trim().toLowerCase() === 'oculto';
+}
+
 function normalizeTicket(raw, fallback = {}) {
   const src = raw && typeof raw === 'object' ? raw : {};
+  const estadoRaw = pickField(src, ['estado', 'status']) || fallback.estado || 'Abierto';
   return {
     id: String(
       pickField(src, ['id', 'id_ticket', 'folio', 'ticketId']) || fallback.id || generateTicketId(),
@@ -45,6 +50,7 @@ function normalizeTicket(raw, fallback = {}) {
     faccion: String(pickField(src, ['faccion', 'facción']) || fallback.faccion || ''),
     sospechoso: String(pickField(src, ['sospechoso', 'suspect']) || fallback.sospechoso || ''),
     motivo: String(pickField(src, ['motivo', 'reason']) || fallback.motivo || ''),
+    estado: String(estadoRaw).trim() || 'Abierto',
   };
 }
 
@@ -115,22 +121,32 @@ export async function submitTicket({
   sospechoso,
   motivo,
   singlePerUser = false,
+  estado,
+  fecha,
 }) {
+  const customEstado = typeof estado === 'string' && estado.trim() ? estado.trim() : undefined;
+  const timestamp =
+    typeof fecha === 'string' && fecha.trim() ? fecha.trim() : new Date().toISOString();
+
   if (isGasConfigured()) {
-    const data = await callGas('submit_ticket', {
+    const gasPayload = {
       usuario,
       faccion,
       sospechoso,
       motivo,
       singlePerUser: Boolean(singlePerUser),
-    });
+      ...(customEstado ? { estado: customEstado } : {}),
+      ...(fecha ? { fecha: timestamp } : {}),
+    };
+    const data = await callGas('submit_ticket', gasPayload);
     const raw = data?.ticket && typeof data.ticket === 'object' ? data.ticket : data;
     return normalizeTicket(raw, {
       usuario,
       faccion,
       sospechoso,
       motivo,
-      fecha: new Date().toISOString(),
+      fecha: timestamp,
+      ...(customEstado ? { estado: customEstado } : {}),
     });
   }
 
@@ -144,16 +160,19 @@ export async function submitTicket({
   const existingIds = new Set(tickets.map((t) => t.id));
   const created = normalizeTicket({
     id: generateTicketId(existingIds),
-    fecha: new Date().toISOString(),
+    fecha: timestamp,
     usuario,
     faccion,
     sospechoso,
     motivo,
+    estado: customEstado || 'Abierto',
   });
   tickets.push(created);
   writeLocalTickets(tickets);
   return created;
 }
+
+export const createTicket = submitTicket;
 
 export async function getMyTickets(usuario) {
   if (isGasConfigured()) {

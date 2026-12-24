@@ -1,0 +1,85 @@
+{
+  "m2-p1": {
+    "instruction": "Ajusta Frecuencia, Amplitud y Fase hasta alinear tu onda con la señal guía y mantén la sincronización durante 2 segundos.",
+    "holdDurationMs": 2000,
+    "ranges": {
+      "frequency": { "min": 1.0, "max": 5.0, "step": 0.1, "initial": 1.6 },
+      "amplitude": { "min": 20, "max": 90, "step": 2, "initial": 36 },
+      "phase": { "min": 0, "max": 360, "step": 5, "initial": 30 }
+    },
+    "target": {
+      "frequency": 2.8,
+      "amplitude": 68,
+      "phase": 135
+    },
+    "tolerance": {
+      "frequency": 0.25,
+      "amplitude": 6,
+      "phase": 20
+    }
+  },
+  "m2-p2": {
+    "instruction": "Reconstruye el identificador del protocolo dañado seleccionando letras (A–Z). Máximo 6 fallos permitidos.",
+    "maxErrors": 6,
+    "secretWord": "ENGRANAJES"
+  },
+  "m2-p3": {
+    "serialCode": "AK-74B9",
+    "maxStrikes": 3,
+    "instruction": "Coordina con tu compañero usando el número de serie de la consola. Resuelve los 3 subpaneles sin alcanzar 3 fallos.",
+    "cables": [
+      { "id": 1, "color": "Rojo", "hex": "#d94b4b" },
+      { "id": 2, "color": "Azul", "hex": "#3b82d6" },
+      { "id": 3, "color": "Amarillo", "hex": "#e2be43" },
+      { "id": 4, "color": "Blanco", "hex": "#e6edf2" },
+      { "id": 5, "color": "Verde", "hex": "#3fb96b" }
+    ],
+    "switches": [
+      { "id": "S1", "label": "S1" },
+      { "id": "S2", "label": "S2" },
+      { "id": "S3", "label": "S3" },
+      { "id": "S4", "label": "S4" }
+    ],
+    "sequenceButtons": [
+      { "id": "delta", "symbol": "▲", "label": "DELTA" },
+      { "id": "rombo", "symbol": "◆", "label": "ROMBO" },
+      { "id": "nodo", "symbol": "●", "label": "NODO" },
+      { "id": "bloque", "symbol": "■", "label": "BLOQUE" }
+    ],
+    "solutions": {
+      "cableId": 4,
+      "switches": [true, false, true, true],
+      "sequence": ["rombo", "delta", "bloque", "nodo"]
+    },
+    "manual": {
+      "title": "MANUAL DE EMERGENCIA · PROTOCOLO DE DESACTIVACIÓN",
+      "intro": "Pide al Desactivador el número de serie grabado en la placa metálica de la consola y sigue estrictamente las reglas de cada sección.",
+      "sections": [
+        {
+          "title": "1. Subpanel de Cables (5 líneas)",
+          "rules": [
+            "Si el último dígito del número de serie es IMPAR y el cable en posición 2 es AZUL: corta el cable 4 (Blanco).",
+            "Si el último dígito del número de serie es PAR: corta el cable 1 (Rojo).",
+            "En cualquier otro caso: corta el cable 3 (Amarillo)."
+          ]
+        },
+        {
+          "title": "2. Subpanel de Interruptores (S1–S4)",
+          "rules": [
+            "Si el número de serie contiene al menos una VOCAL (A, E, I, O, U): activa S1 y S3.",
+            "Si además el número de serie contiene el dígito 7: activa también S4 y deja S2 apagado.",
+            "Si el número de serie no contiene vocales: activa únicamente S2 y S4."
+          ]
+        },
+        {
+          "title": "3. Subpanel de Secuencia de Botones",
+          "rules": [
+            "Si el número de serie contiene la letra B y termina en un dígito MAYOR que 5: pulsa ◆ ROMBO → ▲ DELTA → ■ BLOQUE → ● NODO.",
+            "Si el número de serie contiene la letra B y termina en un dígito MENOR O IGUAL a 5: pulsa ▲ DELTA → ● NODO → ◆ ROMBO → ■ BLOQUE.",
+            "En cualquier otro caso: pulsa ● NODO → ■ BLOQUE → ▲ DELTA → ◆ ROMBO."
+          ]
+        }
+      ]
+    }
+  }
+}

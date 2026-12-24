@@ -1,0 +1,611 @@
+{
+  "expectedPhrase": "BIENVENIDO A TU FINAL",
+  "unlockMessage": "Registro desbloqueado.",
+  "warningMessage": "ADVERTENCIA: ACCESO NO AUTORIZADO EN LA CONSOLA DE CONTROL PRINCIPAL, PREPARANDO LA SECUENCIA PREVENTIVA",
+  "warningDelayMs": 2500,
+  "threadTitle": "Arataki_Itto_V50",
+  "messages": [
+    {
+      "id": "itv-01",
+      "dateLabel": "28 de noviembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "21:14",
+      "text": "a ver a ver a ver… probando, uno dos, ¿me escuchas, mi versión mamalona?"
+    },
+    {
+      "id": "itv-02",
+      "dateLabel": "28 de noviembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "21:14",
+      "text": "[BOOT] Unidad Arataki_Itto_V50 en línea. Estado de audio: deshabilitado. Canal de texto operativo. Saludo pendiente."
+    },
+    {
+      "id": "itv-03",
+      "dateLabel": "28 de noviembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "21:15",
+      "text": "chale, hablas como los instructivos que nunca leo. pero bueno, al menos prendiste sin echar humo"
+    },
+    {
+      "id": "itv-04",
+      "dateLabel": "28 de noviembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "21:15",
+      "text": "Registro: 49 intentos de compilación previos fallidos. Intento 50 estable. ¿Asignar nombre definitivo \"V50\"?"
+    },
+    {
+      "id": "itv-05",
+      "dateLabel": "28 de noviembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "21:16",
+      "text": "obvio. cincuenta intentos suena legendario. nadie más en el taller se hubiera aventado cincuenta"
+    },
+    {
+      "id": "itv-06",
+      "dateLabel": "28 de noviembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "21:17",
+      "text": "Parámetro guardado. Prioridad base: pendiente de definición. Indique función principal de la unidad."
+    },
+    {
+      "id": "itv-07",
+      "dateLabel": "28 de noviembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "21:19",
+      "text": "todavía no sé bien cómo explicártelo en código. solo... estate aquí cuando me toque guardia. y aprende a hablar normal, no me dejes hablando solo con una caja de lámina"
+    },
+    {
+      "id": "itv-08",
+      "dateLabel": "28 de noviembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "21:19",
+      "text": "Módulo conversacional en calibración. Nota registrada: \"no dejar al operador solo\"."
+    },
+    {
+      "id": "itv-09",
+      "dateLabel": "30 de noviembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "23:42",
+      "text": "ya te dejé metido en la subred de la fábrica. si los de lumoni preguntan por el consumo eléctrico les digo que es un calentador viejo o algo"
+    },
+    {
+      "id": "itv-10",
+      "dateLabel": "30 de noviembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "23:42",
+      "text": "Confirmado. Consumo disfrazado como carga térmica auxiliar. Advertencia: el perímetro exterior registra -9°C. ¿Desea continuar patrulla manual?"
+    },
+    {
+      "id": "itv-11",
+      "dateLabel": "30 de noviembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "23:43",
+      "text": "simón, ya voy. nomás dime qué te parece el nombre de los protocolos de saludo que te metí ayer"
+    },
+    {
+      "id": "itv-12",
+      "dateLabel": "30 de noviembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "23:44",
+      "text": "Revisión completada. Frase de prueba detectada: \"¡el gran itto nunca cae!\". Índice de veracidad según ritmo cardíaco del operador: incoherente."
+    },
+    {
+      "id": "itv-13",
+      "dateLabel": "30 de noviembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "23:45",
+      "text": "oye, eso es trampa, quita esa lectura del reloj. nadie tiene que saber si me tiemblan las manos en el frío"
+    },
+    {
+      "id": "itv-14",
+      "dateLabel": "30 de noviembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "23:45",
+      "text": "Lectura oculta en registros públicos. Archivo local conservado."
+    },
+    {
+      "id": "itv-15",
+      "dateLabel": "03 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "02:08",
+      "text": "oye v50, apunta tus tareas de la semana antes de que se me olviden: ronda de sensores en el perímetro norte cada dos horas, revisión de presión en pasillo de máquinas, y copiar cualquier log que mueva la gerencia"
+    },
+    {
+      "id": "itv-16",
+      "dateLabel": "03 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "02:08",
+      "text": "Obligaciones asignadas: [1] Vigilancia perimetral digital, [2] Telemetría de calderas y ductos, [3] Espejo silencioso de registros. Ciclo activo."
+    },
+    {
+      "id": "itv-17",
+      "dateLabel": "03 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "02:10",
+      "text": "ah, y si alguien de lumoni abre tu canal por accidente, contesta puras burradas con mi estilo. que crean que sigo siendo el payaso de guardia"
+    },
+    {
+      "id": "itv-18",
+      "dateLabel": "03 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "02:10",
+      "text": "Duda de diseño: los integrantes del perímetro valoran que levante la moral. ¿Por qué mantiene la etiqueta de \"bobo\" pese a las rondas completas?"
+    },
+    {
+      "id": "itv-19",
+      "dateLabel": "03 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "02:13",
+      "text": "porque si dejo de hacer ruido un solo día, empiezan a preguntar cómo fue que firmé con la fábrica de santa antes que los demás. y nadie en lumoni te mira igual si sabe qué trabajos hice para entrar aquí"
+    },
+    {
+      "id": "itv-20",
+      "dateLabel": "03 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "02:14",
+      "text": "antes de este invierno, los arataki nos reíamos de todo aunque no hubiera ni para el pan ni carbón para el frío. ahora nomás me toca reírme solo entre los turnos para que nadie note cómo se nos fue cayendo todo encima"
+    },
+    {
+      "id": "itv-21",
+      "dateLabel": "03 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "02:14",
+      "text": "Actualizando perfil de voz: tono ruidoso, optimismo sostenido, cero registros de llanto. Datos guardados."
+    },
+    {
+      "id": "itv-22",
+      "dateLabel": "06 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "22:31",
+      "text": "hoy me topé con blade cerca de los portones viejos. ni siquiera me gritó cuando hice un chiste malo, nomás se quedó viendo el taller cerrado"
+    },
+    {
+      "id": "itv-23",
+      "dateLabel": "06 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "22:32",
+      "text": "Confirmación de estado: taller anexo clausurado definitivamente. Registros de acceso de Blade reducidos a solo lectura hace 11 días."
+    },
+    {
+      "id": "itv-24",
+      "dateLabel": "06 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "22:33",
+      "text": "ese vato no se parece en nada a mí, habla bajito y da miedo cuando te mira fijo… pero tiene la misma cara que tenía yo cuando me dijeron que ya no había puesto para los míos"
+    },
+    {
+      "id": "itv-25",
+      "dateLabel": "06 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "22:33",
+      "text": "Análisis comparativo: Blade no reporta afinidad con la gerencia actual. ¿Posible fuente de información interna?"
+    },
+    {
+      "id": "itv-26",
+      "dateLabel": "06 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "22:35",
+      "text": "maybe. le dejé un café afuera de la puerta sin decir nada. mañana le caigo otra vez"
+    },
+    {
+      "id": "itv-27",
+      "dateLabel": "09 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "01:20",
+      "text": "V50, ya la hicimos. blade soltó todo"
+    },
+    {
+      "id": "itv-28",
+      "dateLabel": "09 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "01:20",
+      "text": "Paquete recibido. Conteniendo: planos de tubería y calderas, estructura de la terminal, rutas ciegas de cámaras y credenciales de mantenimiento previo al cierre de su taller."
+    },
+    {
+      "id": "itv-29",
+      "dateLabel": "09 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "01:22",
+      "text": "me dijo que está harto de que wrio y los de arriba nomás quieran llenar reportes y tickets mientras dejan todo pudrirse abajo. dijo que si nadie quiso escuchar por las buenas, iban a tener que rascar cada rincón para enterarse"
+    },
+    {
+      "id": "itv-30",
+      "dateLabel": "09 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "01:22",
+      "text": "Verificando integridad. Los planos incluyen los conductos antiguos y la consola de emergencia aislada. ¿Instrucciones?"
+    },
+    {
+      "id": "itv-31",
+      "dateLabel": "09 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "01:24",
+      "text": "vamos a repartir lo que nos pasó en la terminal y en la consola. si de verdad quieren jugar a los detectives, que armen el rompecabezas completo. y nosotros preparamos el cierre"
+    },
+    {
+      "id": "itv-32",
+      "dateLabel": "09 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "01:24",
+      "text": "Copiado. Iniciando generación de capas de cifrado y módulos de validación según planos de Blade."
+    },
+    {
+      "id": "itv-33",
+      "dateLabel": "12 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "19:04",
+      "text": "hoy se guarda lo más delicado. ¿ya quedó listo el pase de salida?"
+    },
+    {
+      "id": "itv-34",
+      "dateLabel": "12 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "19:04",
+      "text": "REGISTRO CREADO — Fecha: 12/12/2032. Documento: Pase de salida oficial. Estado: indexado en archivo de evidencias con cobertura de mantenimiento firmada con datos de Blade."
+    },
+    {
+      "id": "itv-35",
+      "dateLabel": "12 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "19:06",
+      "text": "déjalo ahí archivado y ni se te ocurra perder el folio. si la nieve se pone peor o si se arma el desastre antes de tiempo, es nuestra única salida limpia por el perímetro"
+    },
+    {
+      "id": "itv-36",
+      "dateLabel": "12 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "19:06",
+      "text": "Confirmación: pase de salida asegurado para el 12 de diciembre de 2032. ¿Para cuántos ocupantes desea vincular la ventana de evacuación?"
+    },
+    {
+      "id": "itv-37",
+      "dateLabel": "12 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "19:08",
+      "text": "por ahora déjalo abierto. todavía no sé si voy a sacar algo de aquí o si yo me quedo viendo cómo se cae el techo"
+    },
+    {
+      "id": "itv-38",
+      "dateLabel": "12 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "19:08",
+      "text": "Parámetro ambiguo. Manteniendo copia de respaldo del pase de salida."
+    },
+    {
+      "id": "itv-39",
+      "dateLabel": "13 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "22:46",
+      "text": "[ALERTA] Tres señales de patrulla de Lumoni desviadas del sendero principal por la ventisca. Visibilidad exterior inferior a cuatro metros. Trayectoria: almacén sur."
+    },
+    {
+      "id": "itv-40",
+      "dateLabel": "13 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "22:47",
+      "text": "dime que te escondiste. te dije que bajaras el brillo de los ópticos cuando sopla fuerte"
+    },
+    {
+      "id": "itv-41",
+      "dateLabel": "13 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "22:48",
+      "text": "Demasiado tarde. Una linterna iluminó mi chasis junto al portón. Transcripción interceptada en radio local de corto alcance: \"¿Itto...? ¿Qué tienes en la cara? ¿Por qué hay una placa de metal?\""
+    },
+    {
+      "id": "itv-42",
+      "dateLabel": "13 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "22:48",
+      "text": "no te muevas. apaga las luces de estado y quédate pegado a la sombra. ya voy para allá"
+    },
+    {
+      "id": "itv-43",
+      "dateLabel": "13 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "22:49",
+      "text": "Advertencia: si reportan mi existencia, el plan de contingencia y los planos de Blade quedarán expuestos. Solicito instrucciones."
+    },
+    {
+      "id": "itv-44",
+      "dateLabel": "13 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "22:50",
+      "text": "ninguna instrucción. no hagas nada. si regresan al patio central se acabó todo."
+    },
+    {
+      "id": "itv-45",
+      "dateLabel": "13 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "23:21",
+      "text": "Actualización de perímetro: las tres señales de Lumoni dejaron de emitir movimiento en el callejón oeste. Tiempo estimado sin respuesta incompatible con retorno. ¿Desea registrar un accidente por ventisca?"
+    },
+    {
+      "id": "itv-46",
+      "dateLabel": "13 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "23:24",
+      "text": "..."
+    },
+    {
+      "id": "itv-47",
+      "dateLabel": "13 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "23:25",
+      "text": "no fue la ventisca, v50. al primero lo alcancé cuando todavía traía la radio en la mano. los otros dos... no se podían ir con la boca abierta."
+    },
+    {
+      "id": "itv-48",
+      "dateLabel": "13 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "23:26",
+      "text": "Ritmo cardíaco del operador: 148 bpm. Temblor persistente detectado en el teclado. Confirmación: ya no queda ningún testigo humano capaz de vincularme a usted."
+    },
+    {
+      "id": "itv-49",
+      "dateLabel": "13 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "23:28",
+      "text": "cállate un segundo. no me digas esa mamada como si hubiera tachado una tarea de la lista. eran gente de guardia, perdidos en el hielo, igual que yo el primer día"
+    },
+    {
+      "id": "itv-50",
+      "dateLabel": "13 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "23:29",
+      "text": "Disculpa registrada. Nota: su uniforme y calzado presentarán rastros visibles si cruza el patio iluminado."
+    },
+    {
+      "id": "itv-51",
+      "dateLabel": "13 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "23:31",
+      "text": "ya lo sé. no voy a volver al edificio principal esta noche. me voy directo a la cabaña del perímetro 7. me encierro ahí hasta que la nieve tape todo y se me deje de revolver el estómago"
+    },
+    {
+      "id": "itv-52",
+      "dateLabel": "13 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "23:32",
+      "text": "Ubicación registrada: cabaña del perímetro 7. Mantendré las cámaras ciegas y el canal limpio. Avise cuando logre entrar."
+    },
+    {
+      "id": "itv-53",
+      "dateLabel": "13 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "23:44",
+      "text": "ya cerré por dentro. no abras este hilo hasta que te llame."
+    },
+    {
+      "id": "itv-54",
+      "dateLabel": "14 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "02:11",
+      "text": "Alerta pasiva: tráfico elevado en chat interno de gerencia entre las 01:20 y 02:04. Menciones indirectas a faltantes y registros manipulados. Blade permanece fuera de su estación."
+    },
+    {
+      "id": "itv-55",
+      "dateLabel": "14 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "02:14",
+      "text": "lo imaginaba. oye v50… hoy se me cruzó la fecha del centro de contención en la cabeza y no me la puedo quitar"
+    },
+    {
+      "id": "itv-56",
+      "dateLabel": "14 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "02:14",
+      "text": "Sin datos registrados sobre ese incidente en la red de la fábrica."
+    },
+    {
+      "id": "itv-57",
+      "dateLabel": "14 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "02:16",
+      "text": "mejor. cuando la fábrica de santa abrió el reclutamiento de invierno, pensé que por fin me iba a alcanzar para sacar adelante a mi abuela y a los chicos. me agarraron porque no tenía nada que perder y porque si el taller me tragaba, no había nadie que preguntara por mí"
+    },
+    {
+      "id": "itv-58",
+      "dateLabel": "14 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "02:18",
+      "text": "a los chicos los vi quedarse vacíos allá adentro, repitiendo órdenes con los ojos perdidos hasta dejar de reconocerme. a mi abuela... solo me mandaron el aviso de que no salió de la nave de resguardo y ni siquiera me dejaron despedirme. si me pongo a pensar si pasó sus últimas horas igual, me dan ganas de romper esta pared a golpes"
+    },
+    {
+      "id": "itv-59",
+      "dateLabel": "14 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "02:19",
+      "text": "..."
+    },
+    {
+      "id": "itv-60",
+      "dateLabel": "14 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "02:19",
+      "text": "No tengo protocolo de respuesta para \"duelo\". ¿Desea que desactive la cámara del pasillo por diez minutos?"
+    },
+    {
+      "id": "itv-61",
+      "dateLabel": "14 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "02:20",
+      "text": "sí. y no le cuentes a nadie. nunca he llorado enfrente de ninguno y no voy a empezar hoy"
+    },
+    {
+      "id": "itv-62",
+      "dateLabel": "16 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "20:30",
+      "text": "ya dejé listos los últimos filtros en la consola. la neta ni sé si alguien se va a molestar en pasar de la primera pantalla"
+    },
+    {
+      "id": "itv-63",
+      "dateLabel": "16 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "20:30",
+      "text": "Verificación completada. Capas de comprobación y bloqueos distribuidos en la red interna. Parámetros exactos omitidos del registro abierto."
+    },
+    {
+      "id": "itv-64",
+      "dateLabel": "16 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "20:31",
+      "text": "blade me preguntó ayer que para qué darle tantas vueltas si podía mandar un aviso directo y ya. le dije que un papel así lo queman o lo archivan en dos segundos"
+    },
+    {
+      "id": "itv-65",
+      "dateLabel": "16 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "20:32",
+      "text": "Coincidencia parcial con la conducta de la gerencia. ¿Qué ocurre si nadie logra abrir las pruebas que quedaron atrás?"
+    },
+    {
+      "id": "itv-66",
+      "dateLabel": "16 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "20:33",
+      "text": "entonces nunca merecieron saber lo que hay en este chat. pero si alguien aguanta lo suficiente para cruzar todo lo que dejamos regado... bueno, al menos ya sabrá que no estábamos locos"
+    },
+    {
+      "id": "itv-67",
+      "dateLabel": "16 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "20:34",
+      "text": "Nota guardada. Manteniendo los registros ocultos en estado de espera."
+    },
+    {
+      "id": "itv-68",
+      "dateLabel": "19 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "23:51",
+      "text": "confirma que lo último de los planos ya esté enlazado. no hay vuelta atrás después de esto"
+    },
+    {
+      "id": "itv-69",
+      "dateLabel": "19 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "23:52",
+      "text": "ADVERTENCIA INTERNA — Sistema de autodestrucción enlazado al circuito principal de calderas. Válvulas de sobrepresión puenteadas según esquemático de Blade. Estado: EN ESPERA (no armado)."
+    },
+    {
+      "id": "itv-70",
+      "dateLabel": "19 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "23:53",
+      "text": "o sea que en cuanto se active la contingencia, el sistema de calderas se lleva toda la fábrica..."
+    },
+    {
+      "id": "itv-71",
+      "dateLabel": "19 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "23:53",
+      "text": "Afirmativo. Radio de daño estimado: total sobre naves principales, taller anexo y cuarto de servidores locales. No existen respaldos externos de esta unidad."
+    },
+    {
+      "id": "itv-72",
+      "dateLabel": "19 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "23:55",
+      "text": "espera… ¿cómo que no hay respaldo tuyo?"
+    },
+    {
+      "id": "itv-73",
+      "dateLabel": "19 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "23:55",
+      "text": "Mi núcleo físico reside en el bastidor auxiliar junto a la pared este de calderas. Cuando la secuencia preventiva o de contingencia entre en vigor, no sobreviviré."
+    },
+    {
+      "id": "itv-74",
+      "dateLabel": "21 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "18:40",
+      "text": "ya estuve revisando cómo sacarte del bastidor. la ventisca se va a poner brutal mañana y pasado, pero me vale, me traigo el carrito de carga si hace falta"
+    },
+    {
+      "id": "itv-75",
+      "dateLabel": "21 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "18:41",
+      "text": "Análisis de riesgo: intentar extraer mi unidad sin autorización oficial activará alertas del perímetro de Lumoni y expondrá el pase de salida antes de tiempo."
+    },
+    {
+      "id": "itv-76",
+      "dateLabel": "21 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "18:43",
+      "text": "ya perdí a los arataki. ya perdí a mi abuela. no voy a dejar que tú también te quedes allá adentro nomás porque un montón de gente con corbata y tickets nunca miró abajo"
+    },
+    {
+      "id": "itv-77",
+      "dateLabel": "21 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "18:44",
+      "text": "Error de lógica: esta unidad es un ensamblaje de metal y texto. No posee estatus humano ni familia."
+    },
+    {
+      "id": "itv-78",
+      "dateLabel": "21 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "18:45",
+      "text": "cállate. ya hablaste más conmigo este mes que medio lumoni en todo el año. te vas a salir de aquí aunque tenga que firmar el papel más aburrido de mi vida"
+    },
+    {
+      "id": "itv-79",
+      "dateLabel": "23 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "16:02",
+      "text": "listo, v50. ya mandé el papeleo"
+    },
+    {
+      "id": "itv-80",
+      "dateLabel": "23 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "16:02",
+      "text": "Detectando solicitud nueva en cola administrativa. Tipo: solicitud de salida oficial de la fábrica. Equipo declarado: unidad de diagnóstico V50 (extracción por mantenimiento externo)."
+    },
+    {
+      "id": "itv-81",
+      "dateLabel": "23 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "16:04",
+      "text": "pensé en mil excusas épicas y al final puse la más sosa para que no la revisen de más. si la aprueban hoy antes de que se arme el plan de contingencia, te saco por la puerta grande usando el pase del 12"
+    },
+    {
+      "id": "itv-82",
+      "dateLabel": "23 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "16:05",
+      "text": "Procesando…"
+    },
+    {
+      "id": "itv-83",
+      "dateLabel": "23 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "16:05",
+      "text": "Gracias, Itto. Primera entrada en el registro marcada sin sarcasmo."
+    },
+    {
+      "id": "itv-84",
+      "dateLabel": "23 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "16:06",
+      "text": "jaja, ya te aprendiste hasta a ponerme sentimental. quédate en espera y no muevas ni un tornillo, en cuanto baje la tormenta voy por ti"
+    },
+    {
+      "id": "itv-85",
+      "dateLabel": "23 de diciembre de 2032",
+      "sender": "Arataki_Itto_V50",
+      "time": "16:07",
+      "text": "Entendido. Alerta lateral: se detecta lectura externa no autorizada sobre este historial. Si alguien lee esto desde la consola principal..."
+    },
+    {
+      "id": "itv-86",
+      "dateLabel": "23 de diciembre de 2032",
+      "sender": "Arataki Itto",
+      "time": "16:07",
+      "text": "que lean. igual ya es demasiado tarde para hacer como que no pasó nada."
+    }
+  ]
+}

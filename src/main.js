@@ -84,6 +84,12 @@ async function openNotebook(user) {
       async getPerfilMuestra() {
         return apiJson('/api/logs/perfil-muestra', { method: 'GET' });
       },
+      async checkPerfilRegistro(candidate) {
+        return apiJson('/api/logs/itto-v50', {
+          method: 'POST',
+          body: JSON.stringify({ candidate }),
+        });
+      },
     },
   });
 

@@ -31,6 +31,10 @@ const archivo11Handler = routeTo(logsRouter, '/api/logs/archivo-11');
 const boletinCodeHandler = routeTo(logsRouter, '/api/logs/boletin-code');
 const perfilMuestraHandler = routeTo(logsRouter, '/api/logs/perfil-muestra');
 const bitacoraCHandler = routeTo(logsRouter, '/api/logs/bitacora-c');
+const consolaAccesoHandler = routeTo(logsRouter, '/api/logs/consola-acceso');
+const consolaFaseHandler = routeTo(logsRouter, '/api/logs/consola-fase');
+const ittoV50Handler = routeTo(logsRouter, '/api/logs/itto-v50');
+const devAccessHandler = routeTo(logsRouter, '/api/logs/dev-access');
 const accountsStatusHandler = routeTo(staffRouter, '/api/staff/accounts-status');
 const resetPasswordHandler = routeTo(staffRouter, '/api/staff/reset-password');
 const staffTicketsHandler = routeTo(staffRouter, '/api/staff/tickets');
@@ -76,6 +80,29 @@ import {
   verifyPassword,
 } from './lib/passwordStore.js';
 import { getMyTickets, listTickets, submitTicket } from './lib/ticketStore.js';
+import { CONSOLA_PROGRESS_COOKIE, signConsolaProgress } from './lib/consolaProgress.js';
+import {
+  M1P4_COOKIE,
+  countMatrixSolutions,
+  evaluatePipeCircuit,
+  piShiftCipher,
+  scoreMastermindGuess,
+  validateMatrixSubmission,
+} from './lib/mod01.js';
+import {
+  M2P2_COOKIE,
+  M2P3_COOKIE,
+  evaluateHangmanState,
+  validateOscilloscopeSubmission,
+} from './lib/mod02.js';
+import {
+  M3P4_COOKIE,
+  computeNonogramClues,
+  countBeaconSolutions,
+  validateBeaconsPlacement,
+  validateLogicSubmission,
+  validateNonogramSubmission,
+} from './lib/mod03.js';
 import { createDevServer } from './dev.js';
 
 // 1. Decoder checks (all 5 tools, including actual 0.png EXIF binary & Morse payloads)
@@ -102,6 +129,192 @@ assert.equal(decodeBinary('1010').ok, false);
 
 assert.equal(dotsToBrailleChar([1, 2, 4, 5, 6]), '\u283b');
 assert.equal(decodeBraille(encodeBraille('Ñoño 2032').output).output, 'Ñoño 2032');
+
+// 1b. MOD-01 puzzle math checks (pipes connectivity, 6x6 unique solution, pi-cipher bijection, mastermind scoring)
+const realMod01 = readServerData('mod_01.json');
+assert.equal(
+  evaluatePipeCircuit(realMod01['m1-p1'], realMod01['m1-p1'].initialRotations).reachedSink,
+  false,
+  'm1-p1 initial scrambled rotations must not already be solved',
+);
+assert.equal(
+  evaluatePipeCircuit(realMod01['m1-p1'], realMod01['m1-p1'].solutionRotations).reachedSink,
+  true,
+  'm1-p1 solutionRotations must connect source to sink',
+);
+assert.equal(
+  countMatrixSolutions(
+    realMod01['m1-p2'].givens,
+    realMod01['m1-p2'].size,
+    realMod01['m1-p2'].boxRows,
+    realMod01['m1-p2'].boxCols,
+    2,
+  ),
+  1,
+  'm1-p2 6x6 emblem matrix must have a mathematically unique solution',
+);
+assert.equal(
+  validateMatrixSubmission(realMod01['m1-p2'], realMod01['m1-p2'].solution).ok,
+  true,
+  'm1-p2 stored solution must pass validation',
+);
+const m1p3 = realMod01['m1-p3'];
+assert.equal(m1p3.piDigits, '314159265358979323846264338');
+assert.equal(
+  piShiftCipher(m1p3.expectedAnswer, m1p3.piDigits, { mode: m1p3.mode, decrypt: false }),
+  m1p3.ciphertext,
+  'm1-p3 ciphertext must match pi-shift encryption of expectedAnswer',
+);
+assert.equal(
+  piShiftCipher(m1p3.ciphertext, m1p3.piDigits, { mode: m1p3.mode, decrypt: true }),
+  m1p3.expectedAnswer,
+  'm1-p3 decryption must uniquely recover expectedAnswer',
+);
+for (let i = 0; i < m1p3.expectedAnswer.length; i += 1) {
+  const digit = Number(m1p3.piDigits[i]);
+  assert.ok(digit >= 1 && digit <= 9, `m1-p3 pi digit at position ${i + 1} must be non-zero (no inverse ambiguity)`);
+}
+assert.deepEqual(scoreMastermindGuess([2, 5, 1, 6, 3], [2, 1, 1, 4, 5]), {
+  states: ['exact', 'absent', 'exact', 'absent', 'present'],
+  exact: 2,
+  present: 1,
+  misplaced: 1,
+  absent: 2,
+});
+assert.deepEqual(scoreMastermindGuess([2, 5, 1, 6, 3], [1, 1, 1, 1, 1]), {
+  states: ['absent', 'absent', 'exact', 'absent', 'absent'],
+  exact: 1,
+  present: 0,
+  misplaced: 0,
+  absent: 4,
+});
+assert.deepEqual(scoreMastermindGuess([2, 2, 1, 6, 3], [2, 1, 2, 2, 5]), {
+  states: ['exact', 'present', 'present', 'absent', 'absent'],
+  exact: 1,
+  present: 2,
+  misplaced: 2,
+  absent: 2,
+});
+assert.deepEqual(scoreMastermindGuess([2, 5, 1, 6, 3], [2, 5, 1, 6, 3]), {
+  states: ['exact', 'exact', 'exact', 'exact', 'exact'],
+  exact: 5,
+  present: 0,
+  misplaced: 0,
+  absent: 0,
+});
+
+// 1c. MOD-02 & MOD-03 mathematical verification (oscilloscope, hangman, logic uniqueness, nonogram, beacons uniqueness)
+const realMod02 = readServerData('mod_02.json');
+assert.equal(
+  validateOscilloscopeSubmission(realMod02['m2-p1'], realMod02['m2-p1'].target).ok,
+  true,
+  'm2-p1 target parameters must pass oscilloscope validation',
+);
+assert.equal(
+  validateOscilloscopeSubmission(realMod02['m2-p1'], { frequency: 1.0, amplitude: 20, phase: 0 }).ok,
+  false,
+);
+assert.equal(
+  evaluateHangmanState(realMod02['m2-p2'].secretWord, ['E', 'N', 'G', 'R', 'A', 'J', 'S'], 6).solved,
+  true,
+);
+
+const realMod03 = readServerData('mod_03.json');
+assert.equal(
+  /xavier/i.test(JSON.stringify(realMod03)),
+  false,
+  'mod_03.json must not contain residual references to Xavier',
+);
+assert.deepEqual(
+  realMod03['m3-p1'].people.map((p) => ({ id: p.id, name: p.name })),
+  [
+    { id: 'alhaitham', name: 'Alhaitham' },
+    { id: 'drratio', name: 'Dr. Ratio' },
+    { id: 'phainon', name: 'Phainon' },
+    { id: 'itto', name: 'Itto' },
+  ],
+  'm3-p1 people must list Alhaitham, Dr. Ratio, Phainon, and Itto',
+);
+assert.equal(
+  realMod03['m3-p1'].clues[3],
+  'Itto no estuvo en Subestación ni en Ensamblaje.',
+  'm3-p1 4th clue must reference Itto',
+);
+assert.equal(validateLogicSubmission(realMod03['m3-p1'], realMod03['m3-p1'].solution).ok, true);
+assert.equal(validateLogicSubmission(realMod03['m3-p1'], [0, 1, 2, 3]).ok, false);
+// Verify m3-p1 deduction has a unique solution across all 24 permutations of [0,1,2,3]
+{
+  const perms = [];
+  const gen = (cur, rest) => {
+    if (!rest.length) {
+      perms.push(cur);
+      return;
+    }
+    rest.forEach((v, i) => gen([...cur, v], [...rest.slice(0, i), ...rest.slice(i + 1)]));
+  };
+  gen([], [0, 1, 2, 3]);
+  const validPerms = perms.filter(
+    ([alh, ratio, phainon, itto]) =>
+      alh !== 0 &&
+      alh !== 1 && // Alhaitham not Calderas/Ensamblaje
+      ratio !== 2 &&
+      ratio !== 1 && // Dr. Ratio not Archivo/Ensamblaje
+      alh !== 3 &&
+      phainon !== 3 && // Subestación not Alhaitham/Phainon
+      itto !== 3 &&
+      itto !== 1 && // Itto not Subestación/Ensamblaje
+      phainon !== 0, // Phainon not Calderas
+  );
+  assert.deepEqual(validPerms, [realMod03['m3-p1'].solution], 'm3-p1 must have a unique logical solution');
+}
+const nonoClues = computeNonogramClues(realMod03['m3-p2'].matrix);
+assert.equal(nonoClues.rowClues.length, 8);
+assert.equal(nonoClues.colClues.length, 8);
+assert.equal(
+  validateNonogramSubmission(realMod03['m3-p2'], realMod03['m3-p2'].matrix.flat()).ok,
+  true,
+);
+assert.equal(
+  countBeaconSolutions(realMod03['m3-p3'].size, realMod03['m3-p3'].obstacles),
+  1,
+  'm3-p3 6x6 beacon grid with obstacles must have a unique geometric solution',
+);
+assert.equal(
+  validateBeaconsPlacement(realMod03['m3-p3'], realMod03['m3-p3'].solution).ok,
+  true,
+);
+assert.equal(
+  validateBeaconsPlacement(realMod03['m3-p3'], [
+    [0, 2], [1, 3], [2, 5], [3, 0], [4, 1], [5, 4],
+  ]).ok,
+  false,
+  'm3-p3 must reject beacon placed on obstacle',
+);
+
+// 1d. Anagram fragments integrity check (IFBNAE + DTUION + LVENIA == BIENVENIDO A TU FINAL)
+const realConsolaMeta = readServerData('consola_acceso_meta.json');
+const realIttoV50Meta = readServerData('itto_v50_chat.json');
+const realFragments = realConsolaMeta.consoleConfig.modules.map((m) => m.fragment);
+assert.deepEqual(realFragments, ['IFBNAE', 'DTUION', 'LVENIA']);
+assert.equal(realConsolaMeta.keyConfig.finalKey, 'IFBNAE · DTUION · LVENIA');
+const sortLetters = (s) => s.replace(/\s+/g, '').toUpperCase().split('').sort().join('');
+assert.equal(
+  sortLetters(realFragments.join('')),
+  sortLetters(realIttoV50Meta.expectedPhrase),
+  'Sorted letters of IFBNAE + DTUION + LVENIA must exactly match BIENVENIDO A TU FINAL without spaces',
+);
+
+// 1e. Parte C final script integrity check (86 messages, 12 dates, 13 dic included, no oceanside / pase_salida.png)
+assert.equal(realIttoV50Meta.messages.length, 86, 'itto_v50_chat.json must contain all 86 definitive messages');
+const v50UniqueDates = [...new Set(realIttoV50Meta.messages.map((m) => m.dateLabel))];
+assert.equal(v50UniqueDates.length, 12, 'itto_v50_chat.json must span exactly 12 dates');
+assert.equal(v50UniqueDates[0], '28 de noviembre de 2032');
+assert.equal(v50UniqueDates[v50UniqueDates.length - 1], '23 de diciembre de 2032');
+assert.ok(v50UniqueDates.includes('13 de diciembre de 2032'), 'itto_v50_chat.json must include 13 de diciembre de 2032');
+const v50HistoryText = JSON.stringify(realIttoV50Meta.messages);
+assert.equal(/oceanside/i.test(v50HistoryText), false, 'itto_v50_chat.json history must not mention oceanside');
+assert.equal(/pase_salida\.png/i.test(v50HistoryText), false, 'itto_v50_chat.json history must not mention pase_salida.png');
+assert.equal(/\[Provisional/i.test(v50HistoryText), false, 'itto_v50_chat.json must not contain provisional placeholders');
 
 // 2. Session token signing, cookie Secure flag & ephemeral dev secret vs prod fail-closed checks
 const tok = signToken({ usuario: 'LumoniAglaea2032', rol: 'participante' }, 60);
@@ -285,11 +498,21 @@ for (const endpointFile of [
   'server/data/archivo_11_meta.json',
   'server/data/archivo_11_chat.json',
   'server/data/bitacora_c_meta.json',
+  'server/data/consola_acceso_meta.json',
+  'server/data/mod_01.json',
+  'server/data/mod_02.json',
+  'server/data/mod_03.json',
+  'server/lib/consolaProgress.js',
+  'server/lib/mod01.js',
+  'server/lib/mod02.js',
+  'server/lib/mod03.js',
   'server/lib/passwordStore.js',
+  'server/lib/testBypass.js',
   'server/lib/ticketStore.js',
   'public/registro-akasha/index.html',
   'public/archivo-11/index.html',
   'public/bitacora-c/index.html',
+  'public/consola-acceso/index.html',
 ]) {
   assert.ok(fs.existsSync(endpointFile), `Missing required server/API file: ${endpointFile}`);
 }
@@ -477,8 +700,14 @@ assert.ok(
     ) &&
     vercelCfg.rewrites.some(
       (r) => r.source === '/bitacora-c/' && r.destination === '/bitacora-c/index.html',
+    ) &&
+    vercelCfg.rewrites.some(
+      (r) => r.source === '/consola-acceso' && r.destination === '/consola-acceso/index.html',
+    ) &&
+    vercelCfg.rewrites.some(
+      (r) => r.source === '/consola-acceso/' && r.destination === '/consola-acceso/index.html',
     ),
-  'vercel.json must rewrite /registro-akasha, /archivo-11, and /bitacora-c to their index.html files',
+  'vercel.json must rewrite /registro-akasha, /archivo-11, /bitacora-c, and /consola-acceso to their index.html files',
 );
 for (const rw of vercelCfg.rewrites || []) {
   assert.equal(
@@ -492,12 +721,17 @@ const secretFilesForbiddenInDist = new Set([
   'archivo_11_meta.json',
   'archivo_11_chat.json',
   'bitacora_c_meta.json',
+  'consola_acceso_meta.json',
+  'itto_v50_chat.json',
+  'mod_01.json',
+  'mod_02.json',
+  'mod_03.json',
 ]);
 const secretBinaryPrefix = '01001011 01100101 01110010';
 const archivo11DialogueSpoilerRe =
-  /sermón de tres párrafos|pequeño grinch oficial|jodiendo el inventario|No me importa el pizarrón|Última sincronización:\s*14\/12\/2032 02:04/i;
+  /sermón de tres párrafos|pequeño grinch oficial|jodiendo el inventario|No me importa el pizarrón|Última sincronización:\s*14\/12\/2032 02:04|versión mamalona|49 intentos de compilación|cabaña del perímetro 7|Sistema de autodestrucción enlazado|Primera entrada en el registro marcada sin sarcasmo|demasiado tarde para hacer como que no pasó nada/i;
 const bitacoraCForbiddenRe =
-  /bitacora_c_meta\.json|CENIZA|XVMRAZ|#?58564D|#?52415A|onikabuto|escarabajo|\bitto\b/i;
+  /bitacora_c_meta\.json|consola_acceso_meta\.json|itto_v50_chat\.json|mod_0[1-3]\.json|CENIZA|XVMRAZ|#?58564D|#?52415A|VENTISCA|TERMOSTATO|WFVNTBVGYR|ENGRANAJES|AK-74B9|FRAG-0[1-3]-PENDIENTE|LLAVE-FINAL-PENDIENTE|IFBNAE|DTUION|LVENIA|BIENVENIDO A TU FINAL|Arataki_Itto_V50|Arataki\s+Itto|Registro desbloqueado\.|SECUENCIA PREVENTIVA|Lectura completa del registro|\bOculto\b|\bganador\b|sudoku|damas|reinas|ktane|onikabuto|escarabajo/i;
 for (const checkDir of ['src', 'public', 'dist']) {
   if (!fs.existsSync(checkDir)) continue;
   for (const entry of fs.readdirSync(checkDir, { recursive: true, withFileTypes: true })) {
@@ -538,9 +772,30 @@ for (const checkDir of ['src', 'public', 'dist']) {
 const publicRegistroSrc = fs.readFileSync('public/registro-akasha/index.html', 'utf8');
 assert.equal(/innerHTML/i.test(publicRegistroSrc), false, 'public/registro-akasha/index.html must not use innerHTML');
 assert.equal(
-  /Blade|te vas a quedar pelón|Gerencia · \/Wrio's 2032|StaffElaris2032/i.test(publicRegistroSrc),
+  /AudioContext|webkitAudioContext|<audio/i.test(publicRegistroSrc),
   false,
-  'public/registro-akasha/index.html must not contain static chat spoilers, Blade references, or usernames',
+  'public/registro-akasha/index.html must contain zero audio APIs or elements',
+);
+assert.equal(
+  /Blade|te vas a quedar pelón|Gerencia · \/Wrio's 2032|StaffElaris2032|Arataki_Itto_V50|SECUENCIA PREVENTIVA|BIENVENIDO A TU FINAL/i.test(
+    publicRegistroSrc,
+  ),
+  false,
+  'public/registro-akasha/index.html must not contain static chat spoilers, Blade/V50 names, warning text, or usernames',
+);
+assert.ok(
+  publicRegistroSrc.includes('/api/logs/itto-v50') &&
+    publicRegistroSrc.includes('.message-row.is-right .bubble.is-v50-human') &&
+    publicRegistroSrc.includes('.message-row.is-left .bubble.is-v50-bot') &&
+    publicRegistroSrc.includes("isHuman ? 'is-right' : 'is-left'") &&
+    publicRegistroSrc.includes('inner.append(list, sentinel)') &&
+    publicRegistroSrc.includes('chatCanvas.clientHeight <= 0 || chatCanvas.scrollHeight <= 0') &&
+    publicRegistroSrc.includes('IntersectionObserver') &&
+    publicRegistroSrc.includes("action: 'revoke'") &&
+    publicRegistroSrc.includes('v50RevokeSent') &&
+    publicRegistroSrc.includes('crt-alert-backdrop') &&
+    publicRegistroSrc.includes('Entendido'),
+  'public/registro-akasha/index.html must align human right (orange) and robot left (red), guard end-of-scroll sentinel & single revoke, and show CRT alert overlay',
 );
 assert.ok(
   publicRegistroSrc.includes('.wa-shell') &&
@@ -592,7 +847,7 @@ assert.ok(
   'public/archivo-11/index.html must immediately redirect to /registro-akasha?chat=archivo-11 when unlocked',
 );
 const publicBitacoraCSrc = fs.readFileSync('public/bitacora-c/index.html', 'utf8');
-assert.equal(/innerHTML/i.test(publicBitacoraCSrc), false, 'public/bitacora-c/index.html must not use innerHTML');
+assert.equal(/innerHTML|\bitto\b/i.test(publicBitacoraCSrc), false, 'public/bitacora-c/index.html must not use innerHTML or mention itto');
 assert.equal(
   /AudioContext|webkitAudioContext|<audio/i.test(publicBitacoraCSrc),
   false,
@@ -604,8 +859,52 @@ assert.equal(
   'public/bitacora-c/index.html must not hardcode game titles or skip-animation controls',
 );
 assert.ok(
-  publicBitacoraCSrc.includes('/api/logs/bitacora-c') && publicBitacoraCSrc.includes('window.location.replace'),
-  'public/bitacora-c/index.html must query /api/logs/bitacora-c and redirect automatically at finale end',
+  publicBitacoraCSrc.includes('/api/logs/bitacora-c') &&
+    publicBitacoraCSrc.includes('window.location.replace') &&
+    publicBitacoraCSrc.includes('cfg.finalWord') &&
+    publicBitacoraCSrc.includes('drawFinalWordScene') &&
+    publicBitacoraCSrc.includes('elfSpeedPxPerSec') &&
+    publicBitacoraCSrc.includes('Math.hypot(dx, dy)') &&
+    publicBitacoraCSrc.includes('Math.min(0.05') &&
+    publicBitacoraCSrc.includes('max-width: none;') &&
+    publicBitacoraCSrc.includes('left: 0;') &&
+    publicBitacoraCSrc.includes('right: 0;'),
+  'public/bitacora-c/index.html must anchor edge-to-edge horizontally, use elfSpeedPxPerSec with diagonal normalization & dt clamp, draw cfg.finalWord in canvas, and keep finale unskippable',
+);
+const publicConsolaSrc = fs.readFileSync('public/consola-acceso/index.html', 'utf8');
+assert.equal(/innerHTML|\bitto\b/i.test(publicConsolaSrc), false, 'public/consola-acceso/index.html must not use innerHTML or mention itto');
+assert.equal(
+  /AudioContext|webkitAudioContext|<audio/i.test(publicConsolaSrc),
+  false,
+  'public/consola-acceso/index.html must contain zero audio APIs or elements',
+);
+assert.ok(
+  publicConsolaSrc.includes('/api/logs/consola-acceso') &&
+    publicConsolaSrc.includes('console-canvas') &&
+    publicConsolaSrc.includes('crt-screen') &&
+    publicConsolaSrc.includes('max-width: none;') &&
+    publicConsolaSrc.includes('left: 0;') &&
+    publicConsolaSrc.includes('right: 0;') &&
+    publicConsolaSrc.includes('isVerticalConsoleViewport') &&
+    publicConsolaSrc.includes('computeConsoleGeometry') &&
+    publicConsolaSrc.includes('.console-stage.is-vertical') &&
+    publicConsolaSrc.includes('orientation: portrait') &&
+    publicConsolaSrc.includes("[data-state='exact']") &&
+    publicConsolaSrc.includes("[data-state='present']") &&
+    publicConsolaSrc.includes("[data-state='absent']") &&
+    publicConsolaSrc.includes('Verde: exacto') &&
+    publicConsolaSrc.includes('Amarillo: movido') &&
+    publicConsolaSrc.includes('Gris: ausente') &&
+    publicConsolaSrc.includes('Alfabeto de referencia A–Z (sin Ñ):') &&
+    publicConsolaSrc.includes("const alphabetAz = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';") &&
+    publicConsolaSrc.includes('repeat(13, minmax(0, 1fr))') &&
+    publicConsolaSrc.includes('cipher-alpha-grid'),
+  'public/consola-acceso/index.html must anchor edge-to-edge horizontally, support responsive vertical mode, render m1-p3 A-Z (26, no Ñ) reference grid, and render pixel-art console + per-slot exact/present/absent feedback',
+);
+assert.equal(
+  /Exactos:|Movidos:|Ausentes:/.test(publicConsolaSrc),
+  false,
+  'public/consola-acceso/index.html must remove repetitive Exactos/Movidos/Ausentes text counters from m1-p4',
 );
 if (fs.existsSync('dist')) {
   const distChatHtml = path.join('dist', 'registro-akasha', 'index.html');
@@ -632,9 +931,20 @@ if (fs.existsSync('dist')) {
   if (fs.existsSync(distBitacoraCHtml)) {
     const distBitacoraCSrc = fs.readFileSync(distBitacoraCHtml, 'utf8');
     assert.equal(
-      /AudioContext|webkitAudioContext|<audio|innerHTML|GIVE GIFTS/i.test(distBitacoraCSrc),
+      /AudioContext|webkitAudioContext|<audio|innerHTML|GIVE GIFTS|VENTISCA/i.test(distBitacoraCSrc),
       false,
-      'dist/bitacora-c/index.html must stay clean of audio, innerHTML, and hardcoded game titles',
+      'dist/bitacora-c/index.html must stay clean of audio, innerHTML, and hardcoded game titles/words',
+    );
+  }
+  const distConsolaHtml = path.join('dist', 'consola-acceso', 'index.html');
+  if (fs.existsSync(distConsolaHtml)) {
+    const distConsolaSrc = fs.readFileSync(distConsolaHtml, 'utf8');
+    assert.equal(
+      /AudioContext|webkitAudioContext|<audio|innerHTML|VENTISCA|sudoku|damas|reinas|ktane|onikabuto|\bitto\b/i.test(
+        distConsolaSrc,
+      ),
+      false,
+      'dist/consola-acceso/index.html must stay clean of audio, innerHTML, and spoilers',
     );
   }
 }
@@ -691,8 +1001,8 @@ assert.ok(
   paseSalidaEntry &&
     paseSalidaEntry.imagen === '/assets/evidencias/pase_salida.png' &&
     paseSalidaEntry.titulo === 'Pase autorizado de salida exterior' &&
-    paseSalidaEntry.hidden === true,
-  'ev-pase-salida must remain complete in subphases.json with hidden: true',
+    !paseSalidaEntry.hidden,
+  'ev-pase-salida must be visible (not hidden) in subphases.json for both participants and staff',
 );
 for (const entry of [...allBoletin, ...allEvidencias]) {
   assert.equal(
@@ -700,6 +1010,36 @@ for (const entry of [...allBoletin, ...allEvidencias]) {
     false,
     `No placeholder or polaroid allowed in boletin/evidencias: ${entry.id}`,
   );
+}
+
+const emblemFiles = [
+  'emblem_yellow.png',
+  'emblem_blue.png',
+  'emblem_green.png',
+  'emblem_pink.png',
+  'emblem_purple.png',
+  'emblem_red.png',
+  'emblem_lostwing_queen.png',
+];
+for (const ef of emblemFiles) {
+  const origPath = path.join('assets-originales', ef);
+  const pubPath = path.join('public', 'assets', 'emblems', ef);
+  assert.ok(fs.existsSync(origPath), `Missing original emblem in assets-originales/: ${ef}`);
+  assert.ok(fs.existsSync(pubPath), `Missing copied emblem in public/assets/emblems/: ${ef}`);
+  assert.equal(
+    fs.statSync(origPath).size,
+    fs.statSync(pubPath).size,
+    `Copied emblem must match original byte size: ${ef}`,
+  );
+  if (fs.existsSync('dist')) {
+    const distPath = path.join('dist', 'assets', 'emblems', ef);
+    assert.ok(fs.existsSync(distPath), `Missing built emblem in dist/assets/emblems/: ${ef}`);
+    assert.equal(
+      fs.statSync(origPath).size,
+      fs.statSync(distPath).size,
+      `Built emblem must match original byte size: ${ef}`,
+    );
+  }
 }
 
 for (const asset of [
@@ -748,6 +1088,22 @@ assert.equal(
   'Hidden emblem link must not expose a title tooltip',
 );
 assert.ok(
+  cuadernoSrc.includes(
+    '<a href="/consola-acceso" class="faction-badge faction-badge-link">${escapeHtml(user.faccion)}</a>',
+  ),
+  'Cuaderno faction pill must discreetly link to /consola-acceso dynamically for any faction',
+);
+assert.equal(
+  /<a[^>]*href="\/consola-acceso"[^>]*title=/i.test(cuadernoSrc),
+  false,
+  'Hidden faction pill link must not expose a title tooltip',
+);
+assert.equal(
+  (cuadernoSrc.match(/href="\/consola-acceso"/g) || []).length,
+  1,
+  'Only the header faction pill should link to /consola-acceso',
+);
+assert.ok(
   cuadernoSrc.includes('function renderStaffArchiveBoxHtml(user, caseState)') &&
     cuadernoSrc.includes("if (user.rol !== 'staff') return '';"),
   'Archivo disponible box must be exclusive to staff',
@@ -760,10 +1116,13 @@ for (const staffCopy of [
   'Bandeja de tickets',
   'Enviar ticket de sospechoso',
   'Tus tickets enviados',
-  'Oculta para participantes',
 ]) {
   assert.ok(cuadernoSrc.includes(staffCopy), `Missing expected UI copy in cuaderno.js: ${staffCopy}`);
 }
+assert.ok(
+  cuadernoSrc.includes('role="status"') && cuadernoSrc.includes('api.checkPerfilRegistro'),
+  'Perfil form in cuaderno.js must query checkPerfilRegistro and render discreet status feedback via textContent',
+);
 assert.ok(
   cuadernoSrc.includes("{ id: 'boletin', label: 'Boletín' }") &&
     cuadernoSrc.includes("{ id: 'evidencias', label: 'Evidencias' }") &&
@@ -932,6 +1291,11 @@ try {
   fs.copyFileSync('server/data/archivo_11_meta.json', path.join(tmpDataDir, 'archivo_11_meta.json'));
   fs.copyFileSync('server/data/archivo_11_chat.json', path.join(tmpDataDir, 'archivo_11_chat.json'));
   fs.copyFileSync('server/data/bitacora_c_meta.json', path.join(tmpDataDir, 'bitacora_c_meta.json'));
+  fs.copyFileSync('server/data/consola_acceso_meta.json', path.join(tmpDataDir, 'consola_acceso_meta.json'));
+  fs.copyFileSync('server/data/itto_v50_chat.json', path.join(tmpDataDir, 'itto_v50_chat.json'));
+  fs.copyFileSync('server/data/mod_01.json', path.join(tmpDataDir, 'mod_01.json'));
+  fs.copyFileSync('server/data/mod_02.json', path.join(tmpDataDir, 'mod_02.json'));
+  fs.copyFileSync('server/data/mod_03.json', path.join(tmpDataDir, 'mod_03.json'));
 
   process.env.AKASHA_DATA_DIR = tmpDataDir;
 
@@ -998,6 +1362,25 @@ try {
   assert.equal((await callHandler(bitacoraCHandler)).status, 401);
   assert.equal(
     (await callHandler(bitacoraCHandler, { method: 'POST', body: { key: 'CENIZA' } })).status,
+    401,
+  );
+  assert.equal((await callHandler(consolaAccesoHandler)).status, 401);
+  assert.equal(
+    (await callHandler(consolaAccesoHandler, { method: 'POST', body: { key: 'VENTISCA' } })).status,
+    401,
+  );
+  assert.equal((await callHandler(consolaFaseHandler)).status, 401);
+  assert.equal((await callHandler(ittoV50Handler)).status, 401);
+  assert.equal(
+    (await callHandler(ittoV50Handler, { method: 'POST', body: { candidate: 'BIENVENIDO A TU FINAL' } })).status,
+    401,
+  );
+  assert.equal(
+    (await callHandler(consolaFaseHandler, { method: 'POST', body: { moduleId: 'mod-01', phaseId: 'm1-p1' } })).status,
+    401,
+  );
+  assert.equal(
+    (await callHandler(devAccessHandler, { method: 'POST', body: { action: 'unlock-target', target: 'all-gates' } })).status,
     401,
   );
   assert.equal((await callHandler(staffInspectHandler)).status, 401);
@@ -1068,6 +1451,9 @@ try {
   assert.equal((await callHandler(archivo11Handler)).status, 403);
   assert.equal((await callHandler(perfilMuestraHandler)).status, 403);
   assert.equal((await callHandler(bitacoraCHandler)).status, 403);
+  assert.equal((await callHandler(consolaAccesoHandler)).status, 403);
+  assert.equal((await callHandler(consolaFaseHandler)).status, 403);
+  assert.equal((await callHandler(ittoV50Handler)).status, 403);
   jar.clear();
 
   // Test participant account (LostwingsPruebas2032) must also be blocked before opening (no staff privileges)
@@ -1151,8 +1537,8 @@ try {
   assert.equal(stStaff.json.staffAheadSubphases[0].id, 'subfase-3');
   const staffPaseSalida = stStaff.json.evidencias.find((e) => e.id === 'ev-pase-salida');
   assert.ok(
-    staffPaseSalida && staffPaseSalida.hidden === true,
-    'Staff must still receive hidden evidences with hidden: true for preview',
+    staffPaseSalida && staffPaseSalida.imagen === '/assets/evidencias/pase_salida.png' && !staffPaseSalida.hidden,
+    'Staff must receive ev-pase-salida visible without hidden flag',
   );
 
   const inspectRes = await callHandler(staffInspectHandler);
@@ -1244,15 +1630,21 @@ try {
     'Blade must be excluded from /api/logs/akasha-chat group.members',
   );
   assert.equal(chatRes.json.privateUnlocked, false, 'Without akasha_archivo11 cookie, privateUnlocked must be false');
+  assert.equal(chatRes.json.ittoUnlocked, false, 'Without akasha_itto_v50 cookie, ittoUnlocked must be false');
   assert.equal(
     'privateThreadPreview' in chatRes.json,
     false,
     'Without akasha_archivo11 cookie, privateThreadPreview must be omitted',
   );
   assert.equal(
-    /\bBlade\b|privateThreadPreview/i.test(chatRes.text),
+    'ittoThreadPreview' in chatRes.json,
     false,
-    'Blade and privateThreadPreview must not appear anywhere in locked /api/logs/akasha-chat payload',
+    'Without akasha_itto_v50 cookie, ittoThreadPreview must be omitted',
+  );
+  assert.equal(
+    /\bBlade\b|privateThreadPreview|Arataki_Itto_V50|ittoThreadPreview/i.test(chatRes.text),
+    false,
+    'Blade, Arataki_Itto_V50, and thread previews must not appear anywhere in locked /api/logs/akasha-chat payload',
   );
   assert.equal(chatRes.json.messages.length, 26, 'Chat must return all 26 messages');
   assert.equal(
@@ -1324,6 +1716,46 @@ try {
     false,
     'Locked /api/logs/archivo-11 must not leak Blade or messages',
   );
+
+  // Regular participant (LumoniAglaea2032) must NEVER see canBypass or access /api/logs/dev-access (local or prod)
+  assert.equal('canBypass' in archivo11Locked.json, false, 'Regular participant must not receive canBypass on archivo-11');
+  const partBitacoraDenied = await callHandler(bitacoraCHandler);
+  assert.equal(partBitacoraDenied.status, 403);
+  assert.equal('canBypass' in partBitacoraDenied.json, false, 'Regular participant must not receive canBypass on bitacora-c');
+  const partConsolaDenied = await callHandler(consolaAccesoHandler);
+  assert.equal(partConsolaDenied.status, 403);
+  assert.equal('canBypass' in partConsolaDenied.json, false, 'Regular participant must not receive canBypass on consola-acceso');
+  assert.equal(
+    (await callHandler(devAccessHandler, { method: 'POST', body: { action: 'unlock-target', target: 'all-gates' } })).status,
+    404,
+    'Regular participant must receive 404 on /api/logs/dev-access in local mode',
+  );
+  {
+    const savedVercel = process.env.VERCEL;
+    const savedNodeEnv = process.env.NODE_ENV;
+    const savedAllow = process.env.AKASHA_ALLOW_TEST_BYPASS;
+    const savedSecret = process.env.AKASHA_SESSION_SECRET;
+    try {
+      process.env.AKASHA_SESSION_SECRET = getSecret();
+      process.env.VERCEL = '1';
+      process.env.NODE_ENV = 'production';
+      process.env.AKASHA_ALLOW_TEST_BYPASS = '1';
+      assert.equal(
+        (await callHandler(devAccessHandler, { method: 'POST', body: { action: 'unlock-target', target: 'all-gates' } })).status,
+        404,
+        'Regular participant must still receive 404 on /api/logs/dev-access even in prod with AKASHA_ALLOW_TEST_BYPASS=1',
+      );
+    } finally {
+      if (savedVercel === undefined) delete process.env.VERCEL;
+      else process.env.VERCEL = savedVercel;
+      if (savedNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = savedNodeEnv;
+      if (savedAllow === undefined) delete process.env.AKASHA_ALLOW_TEST_BYPASS;
+      else process.env.AKASHA_ALLOW_TEST_BYPASS = savedAllow;
+      if (savedSecret === undefined) delete process.env.AKASHA_SESSION_SECRET;
+      else process.env.AKASHA_SESSION_SECRET = savedSecret;
+    }
+  }
 
   const archivo11Wrong = await callHandler(archivo11Handler, {
     method: 'POST',
@@ -1477,9 +1909,9 @@ try {
   assert.equal(bitacoraLockedWithA11.status, 200);
   assert.deepEqual(bitacoraLockedWithA11.json, { locked: true });
   assert.equal(
-    /GIVE GIFTS|CENIZA|58564D|52415A/i.test(bitacoraLockedWithA11.text),
+    /GIVE GIFTS|CENIZA|58564D|52415A|VENTISCA|elfSpeedPxPerSec/i.test(bitacoraLockedWithA11.text),
     false,
-    'Locked /api/logs/bitacora-c must not leak game config or keys',
+    'Locked /api/logs/bitacora-c must not leak game config, elfSpeedPxPerSec, finalWord, or keys',
   );
 
   const bitacoraWrongKey = await callHandler(bitacoraCHandler, {
@@ -1504,10 +1936,14 @@ try {
     phase1Title: 'GIVE GIFTS',
     phase2Title: 'GIVE GIFTS ?',
     giftsPerChildPerCycle: 3,
+    elfSpeedPxPerSec: 92,
     reopenDelayMs: 5000,
     fireDurationMs: 7500,
     impactDurationMs: 220,
     snowDurationMs: 4000,
+    finalWord: 'VENTISCA',
+    finalWordAlpha: 0.13,
+    wordDurationMs: 4500,
     redirectTo: '/archivo-11',
   });
   assert.equal(
@@ -1521,10 +1957,598 @@ try {
   assert.equal(bitacoraUnlockedGet.json.locked, false);
   assert.equal(bitacoraUnlockedGet.json.config.phase1Title, 'GIVE GIFTS');
   assert.equal(bitacoraUnlockedGet.json.config.phase2Title, 'GIVE GIFTS ?');
+  assert.equal(bitacoraUnlockedGet.json.config.elfSpeedPxPerSec, 92);
+  assert.equal(bitacoraUnlockedGet.json.config.finalWord, 'VENTISCA');
+  assert.equal(bitacoraUnlockedGet.json.config.finalWordAlpha, 0.13);
+  assert.equal(bitacoraUnlockedGet.json.config.wordDurationMs, 4500);
 
-  // Without akasha_archivo11 cookie, /api/logs/bitacora-c must respond 403 for both GET and POST
+  // Consola Acceso endpoint: requires akasha_archivo11 + akasha_bitacorac, locked until VENTISCA, sets HttpOnly akasha_consola
+  const consolaLocked = await callHandler(consolaAccesoHandler);
+  assert.equal(consolaLocked.status, 200);
+  assert.deepEqual(consolaLocked.json, { locked: true });
+  assert.equal(
+    /VENTISCA|CONSOLA DE ACCESO|MOD-01|Ranura bloqueada/i.test(consolaLocked.text),
+    false,
+    'Locked /api/logs/consola-acceso must not leak key or console config',
+  );
+
+  const consolaWrongKey = await callHandler(consolaAccesoHandler, {
+    method: 'POST',
+    body: { key: 'CLAVE ERRONEA' },
+  });
+  assert.equal(consolaWrongKey.status, 403);
+  assert.equal(consolaWrongKey.json.error, 'Código incorrecto.');
+  assert.equal(jar.has('akasha_consola'), false);
+
+  const consolaUnlock = await callHandler(consolaAccesoHandler, {
+    method: 'POST',
+    body: { key: '  ventisca  ' },
+  });
+  assert.equal(consolaUnlock.status, 200);
+  assert.equal(consolaUnlock.json.ok, true);
+  assert.equal(consolaUnlock.json.locked, false);
+  assert.equal(jar.has('akasha_consola'), true, 'Valid VENTISCA key must set HttpOnly akasha_consola cookie');
+  assert.match(consolaUnlock.setCookies[0] || '', /akasha_consola=.*HttpOnly/);
+  assert.match(consolaUnlock.setCookies[0] || '', /Max-Age=1209600/);
+  assert.equal(consolaUnlock.json.console.title, 'CONSOLA DE ACCESO · TALLER');
+  assert.equal(consolaUnlock.json.console.statusLine, 'MODO DE EMERGENCIA · ENLACE RESTRINGIDO');
+  assert.equal(consolaUnlock.json.console.ui.accessButton, 'ACCEDER');
+  assert.equal(consolaUnlock.json.console.ui.greetingPrefix, 'BIENVENIDO');
+  assert.equal(consolaUnlock.json.console.ui.bannerText, 'COMPLETA LOS MÓDULOS PARA OBTENER LA LLAVE');
+  assert.equal(consolaUnlock.json.displayName, 'Aglaea');
+  assert.equal(consolaUnlock.json.boot.durationMs, 10000);
+  assert.ok(consolaUnlock.json.boot.messages.loading.length >= 6);
+  assert.ok(consolaUnlock.json.boot.messages.assembly.length >= 6);
+  assert.ok(consolaUnlock.json.boot.messages.completion.length >= 4);
+  assert.equal(
+    /Blade|Wriothesley|Itto|escarabajo|incendio|cabaña|VENTISCA|CENIZA|sudoku|damas|reinas|ktane/i.test(
+      JSON.stringify(consolaUnlock.json.boot),
+    ),
+    false,
+    'Boot messages must contain zero spoilers',
+  );
+  assert.equal(consolaUnlock.json.console.modules.length, 3);
+  assert.deepEqual(
+    consolaUnlock.json.console.modules.map((m) => m.totalPhases),
+    [4, 3, 4],
+    'Modules must have 4 + 3 + 4 phases',
+  );
+  assert.deepEqual(
+    consolaUnlock.json.console.modules.map((m) => m.status),
+    ['available', 'locked', 'locked'],
+    'Initial state must unlock only MOD-01',
+  );
+  assert.equal(consolaUnlock.json.console.modules[0].phases[0].status, 'available');
+  assert.equal(consolaUnlock.json.console.modules[0].phases[1].status, 'locked');
+  assert.equal(consolaUnlock.json.console.modules[1].phases[2].cooperative, true);
+  assert.equal(consolaUnlock.json.console.modules[1].phases[2].roles.length, 2);
+  for (const m of consolaUnlock.json.console.modules) {
+    assert.equal('fragment' in m, false, `Incomplete module ${m.code} must omit fragment`);
+  }
+  assert.deepEqual(consolaUnlock.json.keyStatus, {
+    unlockedFragments: 0,
+    totalFragments: 3,
+    allCompleted: false,
+    finalKey: null,
+  });
+  assert.equal(
+    /VENTISCA|expectedKey|FRAG-0[1-3]-PENDIENTE|LLAVE-FINAL-PENDIENTE|IFBNAE|DTUION|LVENIA|Elaris2032|sudoku|damas|reinas|ktane|onikabuto|\bitto\b/i.test(
+      consolaUnlock.text,
+    ),
+    false,
+    'Unlocked /api/logs/consola-acceso must never leak expectedKey, unearned fragments, finalKey, credentials, or future spoilers',
+  );
+
+  // /api/logs/consola-fase sequential gating + full MOD-01 playthrough (m1-p1 -> m1-p2 -> m1-p3 -> m1-p4 -> FRAG-01 + MOD-02 unlocked)
+  assert.equal(
+    (
+      await callHandler(consolaFaseHandler, {
+        method: 'POST',
+        body: { moduleId: 'mod-01', phaseId: 'm1-p2', action: 'init' },
+      })
+    ).status,
+    403,
+    'Locked phase m1-p2 must be rejected with 403 before m1-p1 is completed',
+  );
+  assert.equal(
+    (
+      await callHandler(consolaFaseHandler, {
+        method: 'POST',
+        body: { moduleId: 'mod-02', phaseId: 'm2-p1', action: 'init' },
+      })
+    ).status,
+    403,
+    'Locked module mod-02 must be rejected with 403',
+  );
+  assert.equal(
+    (
+      await callHandler(consolaFaseHandler, {
+        method: 'POST',
+        body: { moduleId: 'mod-03', phaseId: 'm3-p1', action: 'init' },
+      })
+    ).status,
+    403,
+    'Locked module mod-03 must be rejected with 403',
+  );
+  assert.equal(
+    (
+      await callHandler(consolaFaseHandler, {
+        method: 'POST',
+        body: { moduleId: 'mod-99', phaseId: 'm9-p1', action: 'init' },
+      })
+    ).status,
+    404,
+  );
+
+  // m1-p1 (pipes)
+  const p1Init = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-01', phaseId: 'm1-p1', action: 'init' },
+  });
+  assert.equal(p1Init.status, 200);
+  assert.equal(p1Init.json.puzzle.kind, 'pipes');
+  assert.equal('solutionRotations' in p1Init.json.puzzle, false, 'm1-p1 init must never leak solutionRotations');
+
+  const p1Fail = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: {
+      moduleId: 'mod-01',
+      phaseId: 'm1-p1',
+      action: 'submit',
+      rotations: realMod01['m1-p1'].initialRotations,
+    },
+  });
+  assert.equal(p1Fail.status, 200);
+  assert.equal(p1Fail.json.solved, false);
+  assert.equal(jar.has(CONSOLA_PROGRESS_COOKIE), false);
+
+  const p1Pass = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: {
+      moduleId: 'mod-01',
+      phaseId: 'm1-p1',
+      action: 'submit',
+      rotations: realMod01['m1-p1'].solutionRotations,
+    },
+  });
+  assert.equal(p1Pass.status, 200);
+  assert.equal(p1Pass.json.solved, true);
+  assert.equal(jar.has(CONSOLA_PROGRESS_COOKIE), true);
+  assert.equal(p1Pass.json.console.modules[0].phases[0].status, 'completed');
+  assert.equal(p1Pass.json.console.modules[0].phases[1].status, 'available');
+
+  // m1-p2 (6x6 emblem matrix)
+  const p2Init = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-01', phaseId: 'm1-p2', action: 'init' },
+  });
+  assert.equal(p2Init.status, 200);
+  assert.equal(p2Init.json.puzzle.kind, 'matrix');
+  assert.equal('solution' in p2Init.json.puzzle, false, 'm1-p2 init must never leak solution');
+
+  const p2Fail = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-01', phaseId: 'm1-p2', action: 'submit', grid: Array(36).fill(1) },
+  });
+  assert.equal(p2Fail.status, 200);
+  assert.equal(p2Fail.json.solved, false);
+
+  const p2Pass = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: {
+      moduleId: 'mod-01',
+      phaseId: 'm1-p2',
+      action: 'submit',
+      grid: realMod01['m1-p2'].solution,
+    },
+  });
+  assert.equal(p2Pass.status, 200);
+  assert.equal(p2Pass.json.solved, true);
+  assert.equal(p2Pass.json.console.modules[0].phases[1].status, 'completed');
+  assert.equal(p2Pass.json.console.modules[0].phases[2].status, 'available');
+
+  // m1-p3 (pi-digits cipher)
+  const p3Init = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-01', phaseId: 'm1-p3', action: 'init' },
+  });
+  assert.equal(p3Init.status, 200);
+  assert.equal(p3Init.json.puzzle.kind, 'pi-cipher');
+  assert.equal('expectedAnswer' in p3Init.json.puzzle, false, 'm1-p3 init must never leak expectedAnswer');
+  assert.equal(/TERMOSTATO/i.test(p3Init.text), false);
+
+  const p3Fail = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-01', phaseId: 'm1-p3', action: 'submit', answer: 'INCORRECTO' },
+  });
+  assert.equal(p3Fail.status, 200);
+  assert.equal(p3Fail.json.solved, false);
+
+  const p3Pass = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-01', phaseId: 'm1-p3', action: 'submit', answer: '  termostato ' },
+  });
+  assert.equal(p3Pass.status, 200);
+  assert.equal(p3Pass.json.solved, true);
+  assert.equal(p3Pass.json.console.modules[0].phases[2].status, 'completed');
+  assert.equal(p3Pass.json.console.modules[0].phases[3].status, 'available');
+
+  // m1-p4 (code-lock mastermind: 6-attempt cap, reset, and solve unlocking FRAG-01 + MOD-02)
+  const p4Init = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-01', phaseId: 'm1-p4', action: 'init' },
+  });
+  assert.equal(p4Init.status, 200);
+  assert.equal(p4Init.json.puzzle.kind, 'code-lock');
+  assert.equal('secretCode' in p4Init.json.puzzle, false, 'm1-p4 init must never leak secretCode');
+
+  for (let attempt = 1; attempt <= 6; attempt += 1) {
+    const miss = await callHandler(consolaFaseHandler, {
+      method: 'POST',
+      body: { moduleId: 'mod-01', phaseId: 'm1-p4', action: 'submit', guess: [1, 1, 1, 1, 1] },
+    });
+    assert.equal(miss.status, 200);
+    assert.equal(miss.json.solved, false);
+    assert.equal('secretCode' in miss.json, false);
+    assert.deepEqual(miss.json.states, ['absent', 'absent', 'exact', 'absent', 'absent']);
+    assert.equal(miss.json.attempts.length, attempt);
+    assert.deepEqual(miss.json.attempts[attempt - 1].states, ['absent', 'absent', 'exact', 'absent', 'absent']);
+    assert.equal(miss.json.attempts[attempt - 1].feedback.exact, 1);
+    assert.equal(miss.json.gameOver, attempt === 6);
+  }
+  assert.equal(jar.has(M1P4_COOKIE), true);
+
+  const p4Reset = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-01', phaseId: 'm1-p4', action: 'reset' },
+  });
+  assert.equal(p4Reset.status, 200);
+  assert.equal(p4Reset.json.attempts.length, 0);
+  assert.equal(jar.has(M1P4_COOKIE), false);
+
+  const p4Pass = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: {
+      moduleId: 'mod-01',
+      phaseId: 'm1-p4',
+      action: 'submit',
+      guess: realMod01['m1-p4'].secretCode,
+    },
+  });
+  assert.equal(p4Pass.status, 200);
+  assert.equal(p4Pass.json.solved, true);
+  assert.equal(jar.has(M1P4_COOKIE), false, 'Solving m1-p4 must clear attempt cookie');
+  assert.deepEqual(
+    p4Pass.json.console.modules.map((m) => m.status),
+    ['completed', 'available', 'locked'],
+    'Solving m1-p4 must complete MOD-01 and unlock MOD-02',
+  );
+  assert.equal(p4Pass.json.console.modules[0].fragment, 'IFBNAE');
+  assert.equal('fragment' in p4Pass.json.console.modules[1], false);
+  assert.equal(p4Pass.json.keyStatus.unlockedFragments, 1);
+  assert.equal(p4Pass.json.keyStatus.finalKey, null);
+
+  // --- Full MOD-02 playthrough (m2-p1 oscilloscope -> m2-p2 hangman -> m2-p3 cooperative + shared manual -> FRAG-02 + MOD-03) ---
+  const m2p1Init = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-02', phaseId: 'm2-p1', action: 'init' },
+  });
+  assert.equal(m2p1Init.status, 200);
+  assert.equal(m2p1Init.json.puzzle.kind, 'oscilloscope');
+  assert.equal('target' in m2p1Init.json.puzzle, false, 'm2-p1 must not expose target parameters directly');
+
+  const m2p1Fail = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-02', phaseId: 'm2-p1', action: 'submit', frequency: 1.0, amplitude: 20, phase: 0 },
+  });
+  assert.equal(m2p1Fail.status, 200);
+  assert.equal(m2p1Fail.json.solved, false);
+
+  const m2p1Pass = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: {
+      moduleId: 'mod-02',
+      phaseId: 'm2-p1',
+      action: 'submit',
+      ...realMod02['m2-p1'].target,
+    },
+  });
+  assert.equal(m2p1Pass.status, 200);
+  assert.equal(m2p1Pass.json.solved, true);
+  assert.equal(m2p1Pass.json.console.modules[1].phases[1].status, 'available');
+
+  // m2-p2 hangman
+  const m2p2Init = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-02', phaseId: 'm2-p2', action: 'init' },
+  });
+  assert.equal(m2p2Init.status, 200);
+  assert.equal(m2p2Init.json.puzzle.kind, 'hangman');
+  assert.equal(/ENGRANAJES/i.test(m2p2Init.text), false, 'm2-p2 init must never leak secretWord');
+
+  for (const bad of ['Z', 'X', 'Q', 'W', 'K', 'Y']) {
+    const miss = await callHandler(consolaFaseHandler, {
+      method: 'POST',
+      body: { moduleId: 'mod-02', phaseId: 'm2-p2', action: 'guess', letter: bad },
+    });
+    assert.equal(miss.status, 200);
+    assert.equal(miss.json.solved, false);
+  }
+  assert.equal(jar.has(M2P2_COOKIE), true);
+  const m2p2Reset = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-02', phaseId: 'm2-p2', action: 'reset' },
+  });
+  assert.equal(m2p2Reset.status, 200);
+  assert.equal(m2p2Reset.json.errors, 0);
+  assert.equal(jar.has(M2P2_COOKIE), false);
+
+  let m2p2Last = null;
+  for (const ch of ['E', 'N', 'G', 'R', 'A', 'J', 'S']) {
+    m2p2Last = await callHandler(consolaFaseHandler, {
+      method: 'POST',
+      body: { moduleId: 'mod-02', phaseId: 'm2-p2', action: 'guess', letter: ch },
+    });
+    assert.equal(m2p2Last.status, 200);
+  }
+  assert.equal(m2p2Last.json.solved, true);
+  assert.equal(jar.has(M2P2_COOKIE), false);
+  assert.equal(m2p2Last.json.console.modules[1].phases[2].status, 'available');
+
+  // m2-p3 cooperative (defuser + manual + share-manual token)
+  const m2p3DefInit = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-02', phaseId: 'm2-p3', action: 'init', role: 'desactivador' },
+  });
+  assert.equal(m2p3DefInit.status, 200);
+  assert.equal(m2p3DefInit.json.puzzle.kind, 'coop-defuser');
+  assert.equal(m2p3DefInit.json.puzzle.serialCode, 'AK-74B9');
+  assert.equal('solutions' in m2p3DefInit.json.puzzle, false);
+  assert.equal('manual' in m2p3DefInit.json.puzzle, false, 'Defuser view must not receive manual');
+
+  const m2p3ManInit = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-02', phaseId: 'm2-p3', action: 'init', role: 'investigador' },
+  });
+  assert.equal(m2p3ManInit.status, 200);
+  assert.equal(m2p3ManInit.json.puzzle.kind, 'coop-manual');
+  assert.equal(m2p3ManInit.json.puzzle.manual.sections.length, 3);
+
+  const shareRes = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-02', phaseId: 'm2-p3', action: 'share-manual' },
+  });
+  assert.equal(shareRes.status, 200);
+  assert.match(shareRes.json.manualPath, /^\/consola-acceso\?manual=/);
+  const sharedToken = new URL(`http://localhost${shareRes.json.manualPath}`).searchParams.get('manual');
+  const sharedManualGet = await callHandler(consolaFaseHandler, {
+    method: 'GET',
+    url: `/api/logs/consola-fase?manual=${encodeURIComponent(sharedToken)}`,
+  });
+  assert.equal(sharedManualGet.status, 200);
+  assert.equal(sharedManualGet.json.mode, 'manual');
+  assert.equal(sharedManualGet.json.manual.sections.length, 3);
+
+  // Strike test + reset + solve all 3 subpanels
+  const strike1 = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-02', phaseId: 'm2-p3', action: 'subpanel', panel: 'cables', choice: 1 },
+  });
+  assert.equal(strike1.status, 200);
+  assert.equal(strike1.json.strikes, 1);
+  assert.equal(jar.has(M2P3_COOKIE), true);
+
+  await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-02', phaseId: 'm2-p3', action: 'reset' },
+  });
+  assert.equal(jar.has(M2P3_COOKIE), false);
+
+  const sub1 = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-02', phaseId: 'm2-p3', action: 'subpanel', panel: 'cables', choice: 4 },
+  });
+  assert.equal(sub1.json.completedPanels.length, 1);
+
+  const sub2 = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: {
+      moduleId: 'mod-02',
+      phaseId: 'm2-p3',
+      action: 'subpanel',
+      panel: 'switches',
+      switches: [true, false, true, true],
+    },
+  });
+  assert.equal(sub2.json.completedPanels.length, 2);
+
+  const sub3 = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: {
+      moduleId: 'mod-02',
+      phaseId: 'm2-p3',
+      action: 'subpanel',
+      panel: 'sequence',
+      order: ['rombo', 'delta', 'bloque', 'nodo'],
+    },
+  });
+  assert.equal(sub3.status, 200);
+  assert.equal(sub3.json.solved, true);
+  assert.equal(jar.has(M2P3_COOKIE), false);
+  assert.deepEqual(
+    sub3.json.console.modules.map((m) => m.status),
+    ['completed', 'completed', 'available'],
+    'Completing m2-p3 must complete MOD-02 and unlock MOD-03',
+  );
+  assert.equal(sub3.json.console.modules[1].fragment, 'DTUION');
+  assert.equal('fragment' in sub3.json.console.modules[2], false);
+  assert.equal(sub3.json.keyStatus.unlockedFragments, 2);
+  assert.equal(sub3.json.keyStatus.finalKey, null);
+
+  // --- Full MOD-03 playthrough (m3-p1 logic -> m3-p2 nonogram -> m3-p3 beacons -> m3-p4 sonar -> FRAG-03 + finalKey) ---
+  const m3p1Init = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-03', phaseId: 'm3-p1', action: 'init' },
+  });
+  assert.equal(m3p1Init.status, 200);
+  assert.equal(m3p1Init.json.puzzle.kind, 'logic');
+  assert.equal('solution' in m3p1Init.json.puzzle, false);
+  assert.equal(/xavier|Elaris2032/i.test(m3p1Init.text), false, 'm3-p1 init must not mention Xavier or leak credentials');
+  const m3p1Itto = m3p1Init.json.puzzle.people.find((p) => p.id === 'itto');
+  assert.deepEqual(
+    m3p1Itto,
+    { id: 'itto', name: 'Itto', avatar: '/assets/retratos/AratakiItto_PFP.webp' },
+    'm3-p1 must serve Itto with dynamically resolved avatar from accounts.json and no extra internal fields',
+  );
+  assert.equal(
+    m3p1Init.json.puzzle.clues[3],
+    'Itto no estuvo en Subestación ni en Ensamblaje.',
+  );
+
+  const m3p1Pass = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-03', phaseId: 'm3-p1', action: 'submit', assignments: realMod03['m3-p1'].solution },
+  });
+  assert.equal(m3p1Pass.status, 200);
+  assert.equal(m3p1Pass.json.solved, true);
+
+  // m3-p2 nonogram
+  const m3p2Init = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-03', phaseId: 'm3-p2', action: 'init' },
+  });
+  assert.equal(m3p2Init.status, 200);
+  assert.equal(m3p2Init.json.puzzle.kind, 'nonogram');
+  assert.equal('matrix' in m3p2Init.json.puzzle, false);
+
+  const m3p2Pass = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: {
+      moduleId: 'mod-03',
+      phaseId: 'm3-p2',
+      action: 'submit',
+      grid: realMod03['m3-p2'].matrix.flat(),
+    },
+  });
+  assert.equal(m3p2Pass.status, 200);
+  assert.equal(m3p2Pass.json.solved, true);
+
+  // m3-p3 beacons
+  const m3p3Init = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-03', phaseId: 'm3-p3', action: 'init' },
+  });
+  assert.equal(m3p3Init.status, 200);
+  assert.equal(m3p3Init.json.puzzle.kind, 'beacons');
+  assert.equal('solution' in m3p3Init.json.puzzle, false);
+  assert.equal(m3p3Init.json.puzzle.beaconSrc, '/assets/emblems/emblem_lostwing_queen.png');
+
+  const m3p3Pass = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: {
+      moduleId: 'mod-03',
+      phaseId: 'm3-p3',
+      action: 'submit',
+      positions: realMod03['m3-p3'].solution,
+    },
+  });
+  assert.equal(m3p3Pass.status, 200);
+  assert.equal(m3p3Pass.json.solved, true);
+
+  // m3-p4 sonar radar
+  const m3p4Init = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-03', phaseId: 'm3-p4', action: 'init' },
+  });
+  assert.equal(m3p4Init.status, 200);
+  assert.equal(m3p4Init.json.puzzle.kind, 'sonar');
+  assert.equal('target' in m3p4Init.json.puzzle, false, 'm3-p4 must never expose target coordinate');
+
+  const ping1 = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-03', phaseId: 'm3-p4', action: 'ping', row: 0, col: 0 },
+  });
+  assert.equal(ping1.status, 200);
+  assert.equal(ping1.json.pings.length, 1);
+  assert.equal(ping1.json.pings[0].distance, Number(Math.hypot(4, 8).toFixed(2)));
+  assert.equal(jar.has(M3P4_COOKIE), true);
+
+  const wrongConfirm = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: { moduleId: 'mod-03', phaseId: 'm3-p4', action: 'confirm', row: 0, col: 0 },
+  });
+  assert.equal(wrongConfirm.status, 200);
+  assert.equal(wrongConfirm.json.solved, false);
+
+  const m3p4Pass = await callHandler(consolaFaseHandler, {
+    method: 'POST',
+    body: {
+      moduleId: 'mod-03',
+      phaseId: 'm3-p4',
+      action: 'confirm',
+      row: realMod03['m3-p4'].target.row,
+      col: realMod03['m3-p4'].target.col,
+    },
+  });
+  assert.equal(m3p4Pass.status, 200);
+  assert.equal(m3p4Pass.json.solved, true);
+  assert.equal(jar.has(M3P4_COOKIE), false, 'Solving m3-p4 must clear sonar ping cookie');
+  assert.deepEqual(
+    m3p4Pass.json.console.modules.map((m) => m.status),
+    ['completed', 'completed', 'completed'],
+    'Solving m3-p4 must complete all 3 modules',
+  );
+  assert.equal(m3p4Pass.json.console.modules[2].fragment, 'LVENIA');
+  assert.deepEqual(m3p4Pass.json.keyStatus, {
+    unlockedFragments: 3,
+    totalFragments: 3,
+    allCompleted: true,
+    finalKey: 'IFBNAE · DTUION · LVENIA',
+  });
+
+  // Progress cookie signed for a different usuario must be ignored completely
+  const otherUserProgCookie = signConsolaProgress('FirefliesAlbedo2032', [
+    'm1-p1', 'm1-p2', 'm1-p3', 'm1-p4',
+    'm2-p1', 'm2-p2', 'm2-p3',
+    'm3-p1', 'm3-p2', 'm3-p3', 'm3-p4',
+  ]);
+  jar.set(CONSOLA_PROGRESS_COOKIE, encodeURIComponent(otherUserProgCookie));
+  const foreignProgRes = await callHandler(consolaAccesoHandler);
+  assert.equal(foreignProgRes.status, 200);
+  assert.deepEqual(
+    foreignProgRes.json.console.modules.map((m) => m.status),
+    ['available', 'locked', 'locked'],
+    'Progress cookie from another usuario must be rejected/ignored',
+  );
+  assert.equal(foreignProgRes.json.keyStatus.unlockedFragments, 0);
+  assert.equal(foreignProgRes.json.keyStatus.finalKey, null);
+  jar.delete(CONSOLA_PROGRESS_COOKIE);
+
+  const consolaUnlockedGet = await callHandler(consolaAccesoHandler);
+  assert.equal(consolaUnlockedGet.status, 200);
+  assert.equal(consolaUnlockedGet.json.locked, false);
+  assert.equal(consolaUnlockedGet.json.console.title, 'CONSOLA DE ACCESO · TALLER');
+
+  // Without akasha_bitacorac (with akasha_archivo11 still present), /api/logs/consola-acceso must respond 403
+  const savedBitacoraCookie = jar.get('akasha_bitacorac');
   jar.delete('akasha_bitacorac');
+  assert.equal((await callHandler(consolaAccesoHandler)).status, 403);
+  assert.equal((await callHandler(consolaFaseHandler)).status, 403);
+  assert.equal(
+    (await callHandler(consolaAccesoHandler, { method: 'POST', body: { key: 'VENTISCA' } })).status,
+    403,
+  );
+  // Without akasha_archivo11 (even if akasha_bitacorac is present), /api/logs/consola-acceso must respond 403
+  jar.set('akasha_bitacorac', savedBitacoraCookie);
   jar.delete('akasha_archivo11');
+  assert.equal((await callHandler(consolaAccesoHandler)).status, 403);
+  assert.equal((await callHandler(consolaFaseHandler)).status, 403);
+  assert.equal(
+    (await callHandler(consolaAccesoHandler, { method: 'POST', body: { key: 'VENTISCA' } })).status,
+    403,
+  );
+  jar.delete('akasha_consola');
+  jar.delete('akasha_bitacorac');
   assert.equal((await callHandler(bitacoraCHandler)).status, 403);
   assert.equal(
     (await callHandler(bitacoraCHandler, { method: 'POST', body: { key: 'CENIZA' } })).status,
@@ -1560,6 +2584,161 @@ try {
   assert.equal(archivo11CompactUnlock.json.locked, false);
   jar.delete('akasha_archivo11');
 
+  // 3rd chat (/api/logs/itto-v50) unlock via Perfil candidate, akasha-chat preview, silent hidden ticket on valid revoke, and deduplication
+  const v50LockedGet = await callHandler(ittoV50Handler);
+  assert.equal(v50LockedGet.status, 403);
+  assert.deepEqual(v50LockedGet.json, { locked: true });
+  assert.equal(
+    /Arataki_Itto_V50|SECUENCIA PREVENTIVA|AratakiItto_PFP/i.test(v50LockedGet.text),
+    false,
+    'Locked GET /api/logs/itto-v50 must not leak title, avatar, or messages',
+  );
+
+  // Revoke WITHOUT valid akasha_itto_v50 cookie must NOT create any hidden ticket
+  const ticketsLocalPath = path.join(tmpDataDir, 'tickets.local.json');
+  const v50RevokeWithoutCookie = await callHandler(ittoV50Handler, {
+    method: 'POST',
+    body: { action: 'revoke' },
+  });
+  assert.equal(v50RevokeWithoutCookie.status, 200);
+  assert.deepEqual(v50RevokeWithoutCookie.json, { ok: true, unlocked: false });
+  assert.equal(
+    /Oculto|ticket|ganador/i.test(v50RevokeWithoutCookie.text),
+    false,
+    'Revoke response must stay completely silent',
+  );
+  assert.equal(
+    fs.existsSync(ticketsLocalPath),
+    false,
+    'Revoke without valid akasha_itto_v50 cookie must not create any ticket',
+  );
+
+  const v50NormalName = await callHandler(ittoV50Handler, {
+    method: 'POST',
+    body: { candidate: 'Exploradora Norte' },
+  });
+  assert.equal(v50NormalName.status, 200, 'Normal display name check must return 200 (not 403)');
+  assert.deepEqual(v50NormalName.json, { ok: true, unlocked: false });
+  assert.equal(jar.has('akasha_itto_v50'), false);
+
+  const v50UnlockSpaces = await callHandler(ittoV50Handler, {
+    method: 'POST',
+    body: { candidate: '  bienvenido   a tu final! ' },
+  });
+  assert.equal(v50UnlockSpaces.status, 200);
+  assert.deepEqual(v50UnlockSpaces.json, {
+    ok: true,
+    unlocked: true,
+    message: 'Registro desbloqueado.',
+  });
+  assert.equal(jar.has('akasha_itto_v50'), true, 'Matching phrase must set HttpOnly akasha_itto_v50 cookie');
+  assert.match(v50UnlockSpaces.setCookies[0] || '', /akasha_itto_v50=.*HttpOnly/);
+  assert.match(v50UnlockSpaces.setCookies[0] || '', /Max-Age=1209600/);
+
+  const chatWithV50Res = await callHandler(akashaChatHandler);
+  assert.equal(chatWithV50Res.status, 200);
+  assert.equal(chatWithV50Res.json.ittoUnlocked, true);
+  assert.equal(chatWithV50Res.json.ittoThreadPreview.id, 'itto-v50');
+  assert.equal(chatWithV50Res.json.ittoThreadPreview.title, 'Arataki_Itto_V50');
+  assert.equal(chatWithV50Res.json.ittoThreadPreview.avatar, '/assets/retratos/AratakiItto_PFP.webp');
+  assert.equal(/Elaris2032/i.test(chatWithV50Res.text), false, 'akasha-chat with 3rd chat must never leak usuario');
+
+  const v50UnlockedGet = await callHandler(ittoV50Handler);
+  assert.equal(v50UnlockedGet.status, 200);
+  assert.equal(v50UnlockedGet.json.locked, false);
+  assert.equal(v50UnlockedGet.json.id, 'itto-v50');
+  assert.equal(v50UnlockedGet.json.title, 'Arataki_Itto_V50');
+  assert.equal(v50UnlockedGet.json.avatar, '/assets/retratos/AratakiItto_PFP.webp');
+  assert.equal(
+    v50UnlockedGet.json.warningMessage,
+    'ADVERTENCIA: ACCESO NO AUTORIZADO EN LA CONSOLA DE CONTROL PRINCIPAL, PREPARANDO LA SECUENCIA PREVENTIVA',
+  );
+  assert.equal(v50UnlockedGet.json.warningDelayMs, 2500);
+  assert.equal(v50UnlockedGet.json.messages.length, 86, 'GET /api/logs/itto-v50 must return all 86 messages');
+  assert.equal(
+    v50UnlockedGet.json.messages[0].id,
+    'itv-01',
+  );
+  assert.equal(
+    v50UnlockedGet.json.messages[0].tone,
+    'human',
+    'Arataki Itto messages must map to human tone',
+  );
+  assert.equal(
+    v50UnlockedGet.json.messages[1].tone,
+    'robot',
+    'Arataki_Itto_V50 messages must map to robot tone',
+  );
+  assert.equal(
+    v50UnlockedGet.json.messages[85].id,
+    'itv-86',
+  );
+  assert.equal(
+    v50UnlockedGet.json.messages[85].dateLabel,
+    '23 de diciembre de 2032',
+  );
+  assert.ok(v50UnlockedGet.json.messages.some((m) => m.dateLabel === '13 de diciembre de 2032'));
+  assert.ok(v50UnlockedGet.json.messages.some((m) => m.dateLabel === '28 de noviembre de 2032' && m.tone === 'human'));
+  assert.ok(v50UnlockedGet.json.messages.some((m) => m.dateLabel === '23 de diciembre de 2032' && m.tone === 'robot'));
+  assert.equal(
+    /Elaris2032|expectedPhrase|BIENVENIDO A TU FINAL/i.test(v50UnlockedGet.text),
+    false,
+    'GET /api/logs/itto-v50 must never expose credentials or expectedPhrase',
+  );
+
+  const v50Revoke = await callHandler(ittoV50Handler, {
+    method: 'POST',
+    body: { action: 'revoke' },
+  });
+  assert.equal(v50Revoke.status, 200);
+  assert.deepEqual(v50Revoke.json, { ok: true, unlocked: false });
+  assert.equal(
+    /Oculto|ticket|ganador|id_ticket/i.test(v50Revoke.text),
+    false,
+    'Valid revoke JSON response must not mention Oculto, ticket, or ganador',
+  );
+  assert.equal(jar.has('akasha_itto_v50'), false, 'Revoke must clear akasha_itto_v50 cookie');
+  assert.equal((await callHandler(ittoV50Handler)).status, 403, 'GET /api/logs/itto-v50 must return 403 after revoke');
+  const chatAfterRevoke = await callHandler(akashaChatHandler);
+  assert.equal(chatAfterRevoke.json.ittoUnlocked, false);
+  assert.equal('ittoThreadPreview' in chatAfterRevoke.json, false);
+
+  // Verify silent "Oculto" ticket was recorded once with exact timestamp including seconds
+  const storedAfterFirstRevoke = JSON.parse(fs.readFileSync(ticketsLocalPath, 'utf8'));
+  assert.equal(storedAfterFirstRevoke.length, 1, 'Valid revoke must record exactly one hidden ticket');
+  const hiddenEntry = storedAfterFirstRevoke[0];
+  assert.equal(hiddenEntry.usuario, 'LumoniAglaea2032');
+  assert.equal(hiddenEntry.faccion, 'Lumoni');
+  assert.equal(hiddenEntry.sospechoso, 'Arataki_Itto_V50');
+  assert.equal(hiddenEntry.motivo, 'Lectura completa del registro');
+  assert.equal(hiddenEntry.estado, 'Oculto');
+  assert.match(
+    hiddenEntry.fecha,
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/,
+    'Hidden ticket fecha must include precise time with seconds',
+  );
+  const firstHiddenFecha = hiddenEntry.fecha;
+
+  // Second unlock + revoke by the same user must NOT duplicate the hidden ticket and must preserve earliest fecha
+  await new Promise((r) => setTimeout(r, 15));
+  const v50UnlockTitleCase = await callHandler(ittoV50Handler, {
+    method: 'POST',
+    body: { candidate: 'Bienvenido a tu final' },
+  });
+  assert.equal(v50UnlockTitleCase.status, 200);
+  assert.equal(v50UnlockTitleCase.json.unlocked, true);
+  assert.equal(v50UnlockTitleCase.json.message, 'Registro desbloqueado.');
+  const secondRevoke = await callHandler(ittoV50Handler, { method: 'POST', body: { action: 'revoke' } });
+  assert.equal(secondRevoke.status, 200);
+  assert.deepEqual(secondRevoke.json, { ok: true, unlocked: false });
+  const storedAfterSecondRevoke = JSON.parse(fs.readFileSync(ticketsLocalPath, 'utf8'));
+  assert.equal(storedAfterSecondRevoke.length, 1, 'Second revoke by same user must not duplicate hidden ticket');
+  assert.equal(
+    storedAfterSecondRevoke[0].fecha,
+    firstHiddenFecha,
+    'Deduplication must preserve the earliest completion timestamp',
+  );
+
   // Participant automatically gets subfase-1 (null releaseAt) & subfase-2 (past releaseAt), NOT subfase-3 (future)
   const stPart = await callHandler(stateHandler, {
     url: '/api/case/state?rol=staff',
@@ -1578,14 +2757,9 @@ try {
     'Future subphase evidences must never leak to participants',
   );
   assert.equal(
-    stPart.json.evidencias.some((e) => e.id === 'ev-pase-salida' || e.hidden === true),
-    false,
-    'Hidden evidences must be excluded for participante accounts',
-  );
-  assert.equal(
-    stPart.text.includes('pase_salida.png'),
-    false,
-    'Hidden evidence filename must not appear in participant API JSON payload',
+    stPart.json.evidencias.some((e) => e.id === 'ev-pase-salida' && e.imagen === '/assets/evidencias/pase_salida.png'),
+    true,
+    'pase_salida.png must be visible for authenticated participante accounts',
   );
 
   // Participant cannot access staff endpoints even with spoofed headers/query
@@ -1783,6 +2957,15 @@ try {
       sospechoso: 'Albedo',
       motivo: '   ',
     },
+    {
+      id: 'TK-HID001',
+      fecha: '2026-12-16T01:08:00.000Z',
+      usuario: 'LumoniAglaea2032',
+      faccion: 'Lumoni',
+      sospechoso: 'Blade',
+      motivo: 'Motivo de ticket oculto no debe exponerse nunca.',
+      estado: 'oculto',
+    },
     { id: '', fecha: '', usuario: '', faccion: '', sospechoso: '', motivo: '' },
   ];
   fs.writeFileSync(ticketsFile, JSON.stringify(augmentedTickets, null, 2));
@@ -1877,7 +3060,12 @@ try {
   );
   const staffTicketsRes = await callHandler(staffTicketsHandler);
   assert.equal(staffTicketsRes.status, 200);
-  assert.equal(staffTicketsRes.json.total, 2);
+  assert.equal(staffTicketsRes.json.total, 2, 'Staff inbox must exclude Oculto tickets');
+  assert.equal(
+    /Oculto|Arataki_Itto_V50|Lectura completa del registro/i.test(staffTicketsRes.text),
+    false,
+    'GET /api/staff/tickets must never expose hidden completion tickets',
+  );
   assert.deepEqual(
     staffTicketsRes.json.tickets.map((t) => t.id),
     [secondTicket.json.ticket.id, firstTicket.json.ticket.id],
@@ -1939,9 +3127,11 @@ try {
   assert.equal(testAccState.status, 200);
   assert.equal('staffAheadSubphases' in testAccState.json, false, 'Test account must not receive staff metadata');
   assert.equal(
-    testAccState.json.evidencias.some((e) => e.id === 'ev-pase-salida' || e.hidden === true),
-    false,
-    'Hidden evidences must remain hidden for LostwingsPruebas2032',
+    testAccState.json.evidencias.some(
+      (e) => e.id === 'ev-pase-salida' && e.imagen === '/assets/evidencias/pase_salida.png',
+    ),
+    true,
+    'pase_salida.png must also be visible for LostwingsPruebas2032',
   );
   assert.equal(
     (await callHandler(staffInspectHandler, { headers: { 'x-role': 'staff' } })).status,
@@ -1993,6 +3183,173 @@ try {
     400,
   );
 
+  // Verify test-bypass authorization & actions for LostwingsPruebas2032 (excludeFromTickets: true) and staff
+  {
+    const savedVercel = process.env.VERCEL;
+    const savedNodeEnv = process.env.NODE_ENV;
+    const savedAllow = process.env.AKASHA_ALLOW_TEST_BYPASS;
+    const savedSecret = process.env.AKASHA_SESSION_SECRET;
+    try {
+      process.env.AKASHA_SESSION_SECRET = getSecret();
+      // 1) Local default: LostwingsPruebas2032 receives canBypass: true (without leaking config/console) & can use dev-access
+      delete process.env.VERCEL;
+      delete process.env.NODE_ENV;
+      delete process.env.AKASHA_ALLOW_TEST_BYPASS;
+
+      const testA11Locked = await callHandler(archivo11Handler);
+      assert.equal(testA11Locked.status, 200);
+      assert.deepEqual(testA11Locked.json, { locked: true, canBypass: true });
+      const testBit403 = await callHandler(bitacoraCHandler);
+      assert.equal(testBit403.status, 403);
+      assert.equal(testBit403.json.canBypass, true);
+      assert.equal('config' in testBit403.json, false);
+      const testCon403 = await callHandler(consolaAccesoHandler);
+      assert.equal(testCon403.status, 403);
+      assert.equal(testCon403.json.canBypass, true);
+      assert.equal('console' in testCon403.json, false);
+
+      // 2) Local opt-out (AKASHA_ALLOW_TEST_BYPASS=0): disabled -> 404 & no canBypass
+      process.env.AKASHA_ALLOW_TEST_BYPASS = '0';
+      assert.equal('canBypass' in (await callHandler(archivo11Handler)).json, false);
+      assert.equal(
+        (await callHandler(devAccessHandler, { method: 'POST', body: { action: 'unlock-target', target: 'archivo-11' } })).status,
+        404,
+      );
+
+      // 3) Simulated production (VERCEL=1) without AKASHA_ALLOW_TEST_BYPASS=1: disabled -> 404 & no canBypass
+      delete process.env.AKASHA_ALLOW_TEST_BYPASS;
+      process.env.VERCEL = '1';
+      assert.equal('canBypass' in (await callHandler(archivo11Handler)).json, false);
+      assert.equal('canBypass' in (await callHandler(bitacoraCHandler)).json, false);
+      assert.equal('canBypass' in (await callHandler(consolaAccesoHandler)).json, false);
+      assert.equal(
+        (await callHandler(devAccessHandler, { method: 'POST', body: { action: 'unlock-target', target: 'all-gates' } })).status,
+        404,
+      );
+
+      // 4) Simulated production WITH AKASHA_ALLOW_TEST_BYPASS=1: enabled for LostwingsPruebas2032
+      process.env.AKASHA_ALLOW_TEST_BYPASS = '1';
+      const prodAllowedA11 = await callHandler(archivo11Handler);
+      assert.equal(prodAllowedA11.json.canBypass, true);
+
+      // Unlock targets sequentially & verify no plaintext keys leaked
+      const devUnlock1 = await callHandler(devAccessHandler, {
+        method: 'POST',
+        body: { action: 'unlock-target', target: 'archivo-11' },
+      });
+      assert.equal(devUnlock1.status, 200);
+      assert.equal(devUnlock1.json.ok, true);
+      assert.equal(jar.has('akasha_archivo11'), true);
+      assert.equal(/BLADE|CENIZA|VENTISCA/i.test(devUnlock1.text), false);
+
+      const devUnlockAll = await callHandler(devAccessHandler, {
+        method: 'POST',
+        body: { action: 'unlock-target', target: 'consola-acceso' },
+      });
+      assert.equal(devUnlockAll.status, 200);
+      assert.equal(jar.has('akasha_archivo11'), true);
+      assert.equal(jar.has('akasha_bitacorac'), true);
+      assert.equal(jar.has('akasha_consola'), true);
+      assert.equal(/BLADE|CENIZA|VENTISCA/i.test(devUnlockAll.text), false);
+
+      // set-progress by moduleId & by phaseId (unlockOnly: true)
+      const progMod1 = await callHandler(devAccessHandler, {
+        method: 'POST',
+        body: { action: 'set-progress', moduleId: 'mod-01' },
+      });
+      assert.equal(progMod1.status, 200);
+      assert.equal(progMod1.json.completedPhases, 4);
+      const stAfterMod1 = await callHandler(consolaAccesoHandler);
+      assert.equal(stAfterMod1.status, 200);
+      assert.equal(stAfterMod1.json.canBypass, true);
+      assert.deepEqual(
+        stAfterMod1.json.console.modules.map((m) => m.status),
+        ['completed', 'available', 'locked'],
+      );
+
+      const progPhaseJump = await callHandler(devAccessHandler, {
+        method: 'POST',
+        body: { action: 'set-progress', phaseId: 'm2-p3', unlockOnly: true },
+      });
+      assert.equal(progPhaseJump.status, 200);
+      assert.equal(progPhaseJump.json.completedPhases, 6);
+      const stAfterJump = await callHandler(consolaAccesoHandler);
+      assert.equal(stAfterJump.json.console.modules[1].phases[1].status, 'completed');
+      assert.equal(stAfterJump.json.console.modules[1].phases[2].status, 'available');
+
+      const progAll = await callHandler(devAccessHandler, {
+        method: 'POST',
+        body: { action: 'set-progress', moduleId: 'mod-03' },
+      });
+      assert.equal(progAll.status, 200);
+      assert.equal(progAll.json.completedPhases, 11);
+      const stAfterAll = await callHandler(consolaAccesoHandler);
+      assert.equal(stAfterAll.json.keyStatus.allCompleted, true);
+      assert.equal(stAfterAll.json.keyStatus.finalKey, 'IFBNAE · DTUION · LVENIA');
+
+      // dev-access target: "itto-v50" emits akasha_itto_v50 without leaking phrase; reset clears it too
+      const devUnlockV50 = await callHandler(devAccessHandler, {
+        method: 'POST',
+        body: { action: 'unlock-target', target: 'itto-v50' },
+      });
+      assert.equal(devUnlockV50.status, 200);
+      assert.equal(jar.has('akasha_itto_v50'), true);
+      assert.equal(/BIENVENIDO A TU FINAL/i.test(devUnlockV50.text), false);
+      assert.equal((await callHandler(ittoV50Handler)).status, 200);
+
+      // reset clears the gate/progress/itto-v50 cookies while preserving akasha_session
+      const devReset = await callHandler(devAccessHandler, {
+        method: 'POST',
+        body: { action: 'reset' },
+      });
+      assert.equal(devReset.status, 200);
+      assert.equal(jar.has('akasha_session'), true, 'dev-access reset must preserve akasha_session');
+      assert.equal(jar.has('akasha_archivo11'), false);
+      assert.equal(jar.has('akasha_bitacorac'), false);
+      assert.equal(jar.has('akasha_consola'), false);
+      assert.equal(jar.has('akasha_itto_v50'), false);
+      assert.equal(jar.has(CONSOLA_PROGRESS_COOKIE), false);
+      assert.equal((await callHandler(sessionHandler)).status, 200);
+
+      // Also verify staff obeys VERCEL=1 fail-closed without AKASHA_ALLOW_TEST_BYPASS=1 and works locally
+      assert.equal(
+        (
+          await callHandler(loginHandler, {
+            method: 'POST',
+            body: { usuario: 'LumoniWriothesleyStaffElaris2032', password: 'StaffClave2032' },
+          })
+        ).status,
+        200,
+      );
+      delete process.env.AKASHA_ALLOW_TEST_BYPASS;
+      process.env.VERCEL = '1';
+      assert.equal(
+        (await callHandler(devAccessHandler, { method: 'POST', body: { action: 'unlock-target', target: 'all-gates' } })).status,
+        404,
+        'Even staff must receive 404 in prod without AKASHA_ALLOW_TEST_BYPASS=1',
+      );
+      assert.equal('canBypass' in (await callHandler(archivo11Handler)).json, false);
+
+      delete process.env.VERCEL;
+      const staffLocalUnlock = await callHandler(devAccessHandler, {
+        method: 'POST',
+        body: { action: 'unlock-target', target: 'all-gates' },
+      });
+      assert.equal(staffLocalUnlock.status, 200);
+      assert.equal(jar.has('akasha_consola'), true);
+      await callHandler(devAccessHandler, { method: 'POST', body: { action: 'reset' } });
+    } finally {
+      if (savedVercel === undefined) delete process.env.VERCEL;
+      else process.env.VERCEL = savedVercel;
+      if (savedNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = savedNodeEnv;
+      if (savedAllow === undefined) delete process.env.AKASHA_ALLOW_TEST_BYPASS;
+      else process.env.AKASHA_ALLOW_TEST_BYPASS = savedAllow;
+      if (savedSecret === undefined) delete process.env.AKASHA_SESSION_SECRET;
+      else process.env.AKASHA_SESSION_SECRET = savedSecret;
+    }
+  }
+
   assert.equal((await callHandler(logoutHandler, { method: 'POST' })).status, 200);
   assert.equal((await callHandler(sessionHandler)).status, 401);
 
@@ -2033,6 +3390,21 @@ try {
     const bitacoraCSlashRes = await fetch(`${base}/bitacora-c/`);
     assert.equal(bitacoraCSlashRes.status, 200);
 
+    const consolaPageRes = await fetch(`${base}/consola-acceso`);
+    assert.equal(consolaPageRes.status, 200);
+    assert.match(consolaPageRes.headers.get('content-type') || '', /text\/html/);
+    const consolaHtml = await consolaPageRes.text();
+    assert.ok(consolaHtml.includes('/api/logs/consola-acceso'));
+    assert.equal(
+      /VENTISCA|sudoku|damas|reinas|ktane|onikabuto|\bitto\b|AudioContext|webkitAudioContext|<audio|innerHTML/i.test(
+        consolaHtml,
+      ),
+      false,
+    );
+
+    const consolaSlashRes = await fetch(`${base}/consola-acceso/`);
+    assert.equal(consolaSlashRes.status, 200);
+
     const unauthApiRes = await fetch(`${base}/api/logs/akasha-chat`);
     assert.equal(unauthApiRes.status, 401);
 
@@ -2047,6 +3419,15 @@ try {
 
     const unauthBitacoraCRes = await fetch(`${base}/api/logs/bitacora-c`);
     assert.equal(unauthBitacoraCRes.status, 401);
+
+    const unauthConsolaRes = await fetch(`${base}/api/logs/consola-acceso`);
+    assert.equal(unauthConsolaRes.status, 401);
+
+    const unauthConsolaFaseRes = await fetch(`${base}/api/logs/consola-fase`);
+    assert.equal(unauthConsolaFaseRes.status, 401);
+
+    const unauthIttoV50Res = await fetch(`${base}/api/logs/itto-v50`);
+    assert.equal(unauthIttoV50Res.status, 401);
 
     assert.equal((await fetch(`${base}/api/logs/inexistente`)).status, 404);
     assert.equal((await fetch(`${base}/api/auth/session`)).status, 401);
@@ -2096,6 +3477,11 @@ try {
     assert.equal((await fetch(`${base}/server/data/archivo_11_meta.json`)).status, 404);
     assert.equal((await fetch(`${base}/server/data/archivo_11_chat.json`)).status, 404);
     assert.equal((await fetch(`${base}/server/data/bitacora_c_meta.json`)).status, 404);
+    assert.equal((await fetch(`${base}/server/data/consola_acceso_meta.json`)).status, 404);
+    assert.equal((await fetch(`${base}/server/data/itto_v50_chat.json`)).status, 404);
+    assert.equal((await fetch(`${base}/server/data/mod_01.json`)).status, 404);
+    assert.equal((await fetch(`${base}/server/data/mod_02.json`)).status, 404);
+    assert.equal((await fetch(`${base}/server/data/mod_03.json`)).status, 404);
   } finally {
     await new Promise((resolve) => devSrv.close(resolve));
   }

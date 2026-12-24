@@ -15,9 +15,32 @@ import {
   signToken,
   verifyToken,
 } from '../../server/lib.js';
+import {
+  buildConsolaPayload,
+  readConsolaProgress,
+  resolvePhaseAccess,
+  writeConsolaProgress,
+} from '../../server/lib/consolaProgress.js';
+import { getMod01PublicPhase, handleMod01Action, M1P4_COOKIE } from '../../server/lib/mod01.js';
+import {
+  M2P2_COOKIE,
+  M2P3_COOKIE,
+  getMod02Manual,
+  getMod02PublicPhase,
+  handleMod02Action,
+  verifyManualShareToken,
+} from '../../server/lib/mod02.js';
+import { M3P4_COOKIE, getMod03PublicPhase, handleMod03Action } from '../../server/lib/mod03.js';
+import { CONSOLA_PROGRESS_COOKIE } from '../../server/lib/consolaProgress.js';
+import { isTestBypassAllowed } from '../../server/lib/testBypass.js';
+import { createTicket, isHiddenTicket, listTickets } from '../../server/lib/ticketStore.js';
 
 const UNLOCK_COOKIE = 'akasha_archivo11';
 const BITACORA_C_COOKIE = 'akasha_bitacorac';
+const CONSOLA_COOKIE = 'akasha_consola';
+const ITTO_V50_COOKIE = 'akasha_itto_v50';
+const ITTO_V50_COMPLETION_SUSPECT = 'Arataki_Itto_V50';
+const ITTO_V50_COMPLETION_MOTIVO = 'Lectura completa del registro';
 
 const CRC32_TABLE = new Uint32Array(256);
 for (let i = 0; i < 256; i += 1) {
@@ -114,6 +137,22 @@ function matchesExpectedKey(input, expected) {
   return exactMatch || compactMatch;
 }
 
+function normalizePhrase(value) {
+  return String(value ?? '')
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, ' ')
+    .replace(/[.!,]+$/g, '')
+    .trim();
+}
+
+function matchesExpectedPhrase(input, expected) {
+  const normInput = normalizePhrase(input);
+  const normExpected = normalizePhrase(expected);
+  if (!normInput || !normExpected) return false;
+  return constantTimeEquals(normInput, normExpected);
+}
+
 function isArchivo11Unlocked(req, session) {
   const cookies = parseCookies(req);
   const payload = verifyToken(cookies[UNLOCK_COOKIE]);
@@ -124,6 +163,74 @@ function isBitacoraCUnlocked(req, session) {
   const cookies = parseCookies(req);
   const payload = verifyToken(cookies[BITACORA_C_COOKIE]);
   return Boolean(payload?.bitacorac === true && payload?.usuario === session.usuario);
+}
+
+function isConsolaUnlocked(req, session) {
+  const cookies = parseCookies(req);
+  const payload = verifyToken(cookies[CONSOLA_COOKIE]);
+  return Boolean(payload?.consola === true && payload?.usuario === session.usuario);
+}
+
+function isIttoV50Unlocked(req, session) {
+  const cookies = parseCookies(req);
+  const payload = verifyToken(cookies[ITTO_V50_COOKIE]);
+  return Boolean(payload?.ittoV50 === true && payload?.usuario === session.usuario);
+}
+
+function resolveIttoV50Avatar(accounts, chat) {
+  const list = Array.isArray(chat?.participants) ? chat.participants : [];
+  const sourceName = list.find((p) => p?.accountName)?.accountName || 'Arataki Itto';
+  const match = (accounts || []).find((acc) => acc.nombreVisible === sourceName);
+  return match?.avatar || null;
+}
+
+function buildIttoV50ThreadPreview(accounts) {
+  const chat = readServerData('itto_v50_chat.json');
+  const avatar = resolveIttoV50Avatar(accounts, chat);
+  const msgs = Array.isArray(chat.messages) ? chat.messages : [];
+  const last = msgs[msgs.length - 1] || null;
+  return {
+    id: 'itto-v50',
+    title: chat.threadTitle || 'Arataki_Itto_V50',
+    avatar,
+    lastMessage: last ? String(last.text || '').replace(/\s+/g, ' ').trim() : '',
+    lastTime: last?.time || '',
+    lastDate: last?.dateLabel || '',
+  };
+}
+
+function buildIttoV50Payload(accounts) {
+  const chat = readServerData('itto_v50_chat.json');
+  const avatar = resolveIttoV50Avatar(accounts, chat);
+  const roleBySender = new Map(
+    (Array.isArray(chat.participants) ? chat.participants : []).map((p) => [p.name, p.role]),
+  );
+  return {
+    locked: false,
+    id: 'itto-v50',
+    title: chat.threadTitle || 'Arataki_Itto_V50',
+    avatar,
+    warningMessage: chat.warningMessage || '',
+    warningDelayMs: Number(chat.warningDelayMs) || 2500,
+    messages: (chat.messages || []).map((msg) => {
+      const explicitRole = roleBySender.get(msg.sender);
+      const tone = explicitRole
+        ? explicitRole === 'human'
+          ? 'human'
+          : 'robot'
+        : msg.sender === 'Arataki Itto'
+          ? 'human'
+          : 'robot';
+      return {
+        id: msg.id,
+        dateLabel: msg.dateLabel || '',
+        sender: msg.sender,
+        time: msg.time || '',
+        text: msg.text || '',
+        tone,
+      };
+    }),
+  };
 }
 
 function buildArchivo11Payload() {
@@ -229,6 +336,7 @@ export async function handleAkashaChat(req, res) {
   }));
 
   const privateUnlocked = isArchivo11Unlocked(req, session);
+  const ittoUnlocked = isIttoV50Unlocked(req, session);
   const payload = {
     group: {
       title: chat.group?.title || "Gerencia · /Wrio's 2032",
@@ -243,10 +351,15 @@ export async function handleAkashaChat(req, res) {
       timestamp: new Date().toISOString(),
     },
     privateUnlocked,
+    ittoUnlocked,
   };
 
   if (privateUnlocked) {
     payload.privateThreadPreview = buildPrivateThreadPreview(accounts);
+  }
+
+  if (ittoUnlocked) {
+    payload.ittoThreadPreview = buildIttoV50ThreadPreview(accounts);
   }
 
   return sendJson(res, 200, payload);
@@ -288,10 +401,15 @@ export async function handleArchivo11(req, res) {
   }
 
   if (req.method === 'GET') {
+    const bypass = isTestBypassAllowed(session, req);
     if (!isArchivo11Unlocked(req, session)) {
-      return sendJson(res, 200, { locked: true });
+      return sendJson(res, 200, { locked: true, ...(bypass ? { canBypass: true } : {}) });
     }
-    return sendJson(res, 200, { locked: false, chat: buildArchivo11Payload() });
+    return sendJson(res, 200, {
+      locked: false,
+      chat: buildArchivo11Payload(),
+      ...(bypass ? { canBypass: true } : {}),
+    });
   }
 
   let body;
@@ -364,17 +482,26 @@ export async function handleBitacoraC(req, res) {
     return sendJson(res, 403, buildNotOpenPayload());
   }
 
+  const bypass = isTestBypassAllowed(session, req);
+
   if (!isArchivo11Unlocked(req, session)) {
-    return sendJson(res, 403, { error: 'Acceso no disponible.' });
+    return sendJson(res, 403, {
+      error: 'Acceso no disponible.',
+      ...(bypass ? { canBypass: true } : {}),
+    });
   }
 
   const meta = readServerData('bitacora_c_meta.json');
 
   if (req.method === 'GET') {
     if (!isBitacoraCUnlocked(req, session)) {
-      return sendJson(res, 200, { locked: true });
+      return sendJson(res, 200, { locked: true, ...(bypass ? { canBypass: true } : {}) });
     }
-    return sendJson(res, 200, { locked: false, config: meta.gameConfig });
+    return sendJson(res, 200, {
+      locked: false,
+      config: meta.gameConfig,
+      ...(bypass ? { canBypass: true } : {}),
+    });
   }
 
   let body;
@@ -412,12 +539,431 @@ export async function handleBitacoraC(req, res) {
   });
 }
 
+export async function handleConsolaAcceso(req, res) {
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    return sendJson(res, 405, { error: 'Método no permitido.' });
+  }
+
+  const session = getSession(req);
+  if (!session) {
+    return sendJson(res, 401, { error: 'Inicia sesión para consultar este registro.' });
+  }
+
+  if (!isSystemOpenForRole(session.rol)) {
+    return sendJson(res, 403, buildNotOpenPayload());
+  }
+
+  const bypass = isTestBypassAllowed(session, req);
+
+  // ponytail: completion cookie (akasha_bitacorac_done) intentionally deferred so team play
+  // and cross-device testing stay unblocked; plug check here if individual completion gate is added later.
+  if (!isArchivo11Unlocked(req, session) || !isBitacoraCUnlocked(req, session)) {
+    return sendJson(res, 403, {
+      error: 'Acceso no disponible.',
+      ...(bypass ? { canBypass: true } : {}),
+    });
+  }
+
+  const meta = readServerData('consola_acceso_meta.json');
+
+  if (req.method === 'GET') {
+    if (!isConsolaUnlocked(req, session)) {
+      return sendJson(res, 200, { locked: true, ...(bypass ? { canBypass: true } : {}) });
+    }
+    const doneSet = readConsolaProgress(req, session, meta);
+    return sendJson(res, 200, {
+      locked: false,
+      ...buildConsolaPayload(meta, session, doneSet),
+      ...(bypass ? { canBypass: true } : {}),
+    });
+  }
+
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch {
+    return sendJson(res, 400, { error: 'Solicitud inválida.' });
+  }
+
+  const inputKey = String(body?.key ?? '').trim().toUpperCase();
+  const expectedKey = String(meta.expectedKey ?? '').trim().toUpperCase();
+  if (!inputKey || !expectedKey || !constantTimeEquals(inputKey, expectedKey)) {
+    return sendJson(res, 403, { error: 'Código incorrecto.' });
+  }
+
+  const unlockToken = signToken(
+    { consola: true, usuario: session.usuario },
+    SESSION_MAX_AGE_SECONDS,
+  );
+  appendSetCookie(
+    res,
+    serializeCookie(CONSOLA_COOKIE, unlockToken, {
+      maxAge: SESSION_MAX_AGE_SECONDS,
+      httpOnly: true,
+      sameSite: 'Lax',
+      path: '/',
+      req,
+    }),
+  );
+
+  const doneSet = readConsolaProgress(req, session, meta);
+  return sendJson(res, 200, {
+    ok: true,
+    locked: false,
+    ...buildConsolaPayload(meta, session, doneSet),
+    ...(bypass ? { canBypass: true } : {}),
+  });
+}
+
+export async function handleConsolaFase(req, res) {
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    return sendJson(res, 405, { error: 'Método no permitido.' });
+  }
+
+  const session = getSession(req);
+  if (!session) {
+    return sendJson(res, 401, { error: 'Inicia sesión para consultar este registro.' });
+  }
+
+  if (!isSystemOpenForRole(session.rol)) {
+    return sendJson(res, 403, buildNotOpenPayload());
+  }
+
+  // Read-only cooperative manual via signed share token (requires only active session)
+  if (req.method === 'GET') {
+    const url = new URL(req.url || '/', `http://${req.headers?.host || 'localhost'}`);
+    const manualToken = String(url.searchParams.get('manual') || '').trim();
+    if (manualToken) {
+      if (!verifyManualShareToken(manualToken)) {
+        return sendJson(res, 403, { error: 'Enlace de manual inválido o expirado.' });
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        mode: 'manual',
+        manual: getMod02Manual(),
+      });
+    }
+  }
+
+  if (
+    !isArchivo11Unlocked(req, session) ||
+    !isBitacoraCUnlocked(req, session) ||
+    !isConsolaUnlocked(req, session)
+  ) {
+    return sendJson(res, 403, { error: 'Acceso no disponible.' });
+  }
+
+  let moduleId = '';
+  let phaseId = '';
+  let role = '';
+  let body = {};
+
+  if (req.method === 'GET') {
+    const url = new URL(req.url || '/', `http://${req.headers?.host || 'localhost'}`);
+    moduleId = String(url.searchParams.get('moduleId') || '').trim();
+    phaseId = String(url.searchParams.get('phaseId') || '').trim();
+    role = String(url.searchParams.get('role') || '').trim();
+  } else {
+    try {
+      body = await readJsonBody(req);
+    } catch {
+      return sendJson(res, 400, { error: 'Solicitud inválida.' });
+    }
+    moduleId = String(body?.moduleId || '').trim();
+    phaseId = String(body?.phaseId || '').trim();
+    role = String(body?.role || '').trim();
+  }
+
+  if (!moduleId || !phaseId) {
+    return sendJson(res, 400, { error: 'Especifica el módulo y la fase.' });
+  }
+
+  const meta = readServerData('consola_acceso_meta.json');
+  const doneSet = readConsolaProgress(req, session, meta);
+  const access = resolvePhaseAccess(meta, doneSet, moduleId, phaseId);
+
+  if (!access.found) {
+    return sendJson(res, 404, { error: 'Fase no encontrada.' });
+  }
+  if (!access.unlocked) {
+    return sendJson(res, 403, { error: 'Fase bloqueada. Completa las fases previas primero.' });
+  }
+
+  const isInit = req.method === 'GET' || body?.action === 'init';
+  const moduleEngines = {
+    'mod-01': {
+      init: () => getMod01PublicPhase(phaseId, req, session),
+      action: () => handleMod01Action({ phaseId, body, req, res, session }),
+    },
+    'mod-02': {
+      init: () => getMod02PublicPhase(phaseId, req, session, role),
+      action: () => handleMod02Action({ phaseId, body, req, res, session }),
+    },
+    'mod-03': {
+      init: () => getMod03PublicPhase(phaseId, req, session),
+      action: () => handleMod03Action({ phaseId, body, req, res, session }),
+    },
+  };
+
+  const engine = moduleEngines[moduleId];
+  if (engine) {
+    if (isInit) {
+      const puzzle = engine.init();
+      if (puzzle) {
+        return sendJson(res, 200, {
+          ok: true,
+          status: access.phase.status,
+          completed: access.phase.status === 'completed',
+          puzzle,
+        });
+      }
+    } else {
+      const result = engine.action();
+      if (result) {
+        if (result.solved) {
+          doneSet.add(phaseId);
+          writeConsolaProgress(res, req, session, [...doneSet]);
+          return sendJson(res, 200, {
+            ...result.payload,
+            ...buildConsolaPayload(meta, session, doneSet),
+          });
+        }
+        return sendJson(res, result.status, result.payload);
+      }
+    }
+  }
+
+  return sendJson(res, 200, {
+    ok: true,
+    status: 'pending_implementation',
+    message: 'Fase en preparación. Aún no habilitada.',
+  });
+}
+
+function setGateCookie(res, req, name, payload) {
+  const token = signToken(payload, SESSION_MAX_AGE_SECONDS);
+  appendSetCookie(
+    res,
+    serializeCookie(name, token, {
+      maxAge: SESSION_MAX_AGE_SECONDS,
+      httpOnly: true,
+      sameSite: 'Lax',
+      path: '/',
+      req,
+    }),
+  );
+}
+
+function clearCookie(res, req, name) {
+  appendSetCookie(
+    res,
+    serializeCookie(name, '', {
+      maxAge: 0,
+      httpOnly: true,
+      sameSite: 'Lax',
+      path: '/',
+      req,
+    }),
+  );
+}
+
+export async function handleIttoV50(req, res) {
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    return sendJson(res, 405, { error: 'Método no permitido.' });
+  }
+
+  const session = getSession(req);
+  if (!session) {
+    return sendJson(res, 401, { error: 'Inicia sesión para continuar.' });
+  }
+
+  if (!isSystemOpenForRole(session.rol)) {
+    return sendJson(res, 403, buildNotOpenPayload());
+  }
+
+  if (req.method === 'GET') {
+    if (!isIttoV50Unlocked(req, session)) {
+      return sendJson(res, 403, { locked: true });
+    }
+    const { accounts = [] } = readServerData('accounts.json');
+    return sendJson(res, 200, buildIttoV50Payload(accounts));
+  }
+
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch {
+    return sendJson(res, 400, { error: 'Solicitud inválida.' });
+  }
+
+  if (String(body?.action || '').trim() === 'revoke') {
+    const hadValidCookie = isIttoV50Unlocked(req, session);
+    clearCookie(res, req, ITTO_V50_COOKIE);
+
+    if (hadValidCookie) {
+      try {
+        const { accounts = [] } = readServerData('accounts.json');
+        const account = accounts.find((acc) => acc.usuario === session.usuario);
+        if (account) {
+          const existingTickets = await listTickets();
+          const userLower = String(account.usuario).trim().toLowerCase();
+          const alreadyRecorded = existingTickets.some(
+            (t) =>
+              isHiddenTicket(t) &&
+              String(t.usuario || '').trim().toLowerCase() === userLower &&
+              (String(t.motivo || '').trim() === ITTO_V50_COMPLETION_MOTIVO ||
+                String(t.sospechoso || '').trim() === ITTO_V50_COMPLETION_SUSPECT),
+          );
+          if (!alreadyRecorded) {
+            await createTicket({
+              usuario: account.usuario,
+              faccion: account.faccion || session.faccion || '',
+              sospechoso: ITTO_V50_COMPLETION_SUSPECT,
+              motivo: ITTO_V50_COMPLETION_MOTIVO,
+              estado: 'Oculto',
+              fecha: new Date().toISOString(),
+              singlePerUser: false,
+            });
+          }
+        }
+      } catch (err) {
+        console.error('[itto-v50] hidden completion record failed:', err?.message || err);
+      }
+    }
+
+    return sendJson(res, 200, { ok: true, unlocked: false });
+  }
+
+  const meta = readServerData('itto_v50_chat.json');
+  if (matchesExpectedPhrase(body?.candidate, meta.expectedPhrase)) {
+    setGateCookie(res, req, ITTO_V50_COOKIE, { ittoV50: true, usuario: session.usuario });
+    return sendJson(res, 200, {
+      ok: true,
+      unlocked: true,
+      message: meta.unlockMessage || 'Registro desbloqueado.',
+    });
+  }
+
+  return sendJson(res, 200, { ok: true, unlocked: false });
+}
+
+export async function handleDevAccess(req, res) {
+  if (req.method !== 'POST') {
+    return sendJson(res, 405, { error: 'Método no permitido.' });
+  }
+
+  const session = getSession(req);
+  if (!session) {
+    return sendJson(res, 401, { error: 'Inicia sesión para continuar.' });
+  }
+
+  if (!isTestBypassAllowed(session, req)) {
+    return sendJson(res, 404, { error: 'Ruta de API no encontrada.' });
+  }
+
+  if (!isSystemOpenForRole(session.rol)) {
+    return sendJson(res, 403, buildNotOpenPayload());
+  }
+
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch {
+    return sendJson(res, 400, { error: 'Solicitud inválida.' });
+  }
+
+  const action = String(body?.action || '').trim();
+
+  if (action === 'unlock-target') {
+    const target = String(body?.target || '').trim();
+    if (!['archivo-11', 'bitacora-c', 'consola-acceso', 'all-gates', 'itto-v50'].includes(target)) {
+      return sendJson(res, 400, { error: 'Objetivo de desbloqueo inválido.' });
+    }
+    if (target === 'itto-v50') {
+      setGateCookie(res, req, ITTO_V50_COOKIE, { ittoV50: true, usuario: session.usuario });
+      return sendJson(res, 200, { ok: true, action, target });
+    }
+    setGateCookie(res, req, UNLOCK_COOKIE, { archivo11: true, usuario: session.usuario });
+    if (target === 'bitacora-c' || target === 'consola-acceso' || target === 'all-gates') {
+      setGateCookie(res, req, BITACORA_C_COOKIE, { bitacorac: true, usuario: session.usuario });
+    }
+    if (target === 'consola-acceso' || target === 'all-gates') {
+      setGateCookie(res, req, CONSOLA_COOKIE, { consola: true, usuario: session.usuario });
+    }
+    return sendJson(res, 200, { ok: true, action, target });
+  }
+
+  if (action === 'set-progress') {
+    const meta = readServerData('consola_acceso_meta.json');
+    const modules = Array.isArray(meta?.consoleConfig?.modules) ? meta.consoleConfig.modules : [];
+    const orderedPhases = modules.flatMap((m) => (Array.isArray(m.phases) ? m.phases.map((p) => p.id) : []));
+    const phaseId = String(body?.phaseId || '').trim();
+    const moduleId = String(body?.moduleId || '').trim();
+    const unlockOnly = body?.unlockOnly === true;
+
+    let nextDone = null;
+    if (phaseId) {
+      const idx = orderedPhases.indexOf(phaseId);
+      if (idx === -1) {
+        return sendJson(res, 400, { error: 'Fase de progreso inválida.' });
+      }
+      nextDone = unlockOnly ? orderedPhases.slice(0, idx) : orderedPhases.slice(0, idx + 1);
+    } else if (moduleId) {
+      const modIdx = modules.findIndex((m) => m.id === moduleId);
+      if (modIdx === -1) {
+        return sendJson(res, 400, { error: 'Módulo de progreso inválido.' });
+      }
+      nextDone = modules
+        .slice(0, modIdx + 1)
+        .flatMap((m) => (Array.isArray(m.phases) ? m.phases.map((p) => p.id) : []));
+    } else {
+      return sendJson(res, 400, { error: 'Indica moduleId o phaseId.' });
+    }
+
+    writeConsolaProgress(res, req, session, nextDone);
+    for (const roundCookie of [M1P4_COOKIE, M2P2_COOKIE, M2P3_COOKIE, M3P4_COOKIE]) {
+      clearCookie(res, req, roundCookie);
+    }
+
+    return sendJson(res, 200, {
+      ok: true,
+      action,
+      completedPhases: nextDone.length,
+      ...(moduleId ? { moduleId } : {}),
+      ...(phaseId ? { phaseId, unlockOnly } : {}),
+    });
+  }
+
+  if (action === 'reset') {
+    for (const name of [
+      UNLOCK_COOKIE,
+      BITACORA_C_COOKIE,
+      CONSOLA_COOKIE,
+      CONSOLA_PROGRESS_COOKIE,
+      ITTO_V50_COOKIE,
+      M1P4_COOKIE,
+      M2P2_COOKIE,
+      M2P3_COOKIE,
+      M3P4_COOKIE,
+    ]) {
+      clearCookie(res, req, name);
+    }
+    return sendJson(res, 200, { ok: true, action });
+  }
+
+  return sendJson(res, 400, { error: 'Acción no reconocida.' });
+}
+
 const ROUTES = {
   'akasha-chat': handleAkashaChat,
   'boletin-code': handleBoletinCode,
   'archivo-11': handleArchivo11,
   'perfil-muestra': handlePerfilMuestra,
   'bitacora-c': handleBitacoraC,
+  'consola-acceso': handleConsolaAcceso,
+  'consola-fase': handleConsolaFase,
+  'itto-v50': handleIttoV50,
+  'dev-access': handleDevAccess,
 };
 
 export default async function handler(req, res) {

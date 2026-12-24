@@ -30,6 +30,14 @@
     {
       "source": "/bitacora-c/",
       "destination": "/bitacora-c/index.html"
+    },
+    {
+      "source": "/consola-acceso",
+      "destination": "/consola-acceso/index.html"
+    },
+    {
+      "source": "/consola-acceso/",
+      "destination": "/consola-acceso/index.html"
     }
   ]
 }

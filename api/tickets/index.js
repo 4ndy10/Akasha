@@ -6,7 +6,7 @@ import {
   readServerData,
   sendJson,
 } from '../../server/lib.js';
-import { getMyTickets, submitTicket } from '../../server/lib/ticketStore.js';
+import { getMyTickets, isHiddenTicket, submitTicket } from '../../server/lib/ticketStore.js';
 
 const MIN_MOTIVO_LEN = 10;
 const MAX_MOTIVO_LEN = 600;
@@ -54,7 +54,7 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     try {
-      const tickets = await getMyTickets(session.usuario);
+      const tickets = (await getMyTickets(session.usuario)).filter((t) => !isHiddenTicket(t));
       return sendJson(res, 200, {
         tickets: tickets.map((t) => enrichForParticipant(t, byUsuario)),
         candidates: buildCandidates(accounts, session.usuario),

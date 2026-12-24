@@ -1,0 +1,92 @@
+{
+  "expectedKey": "VENTISCA",
+  "boot": {
+    "durationMs": 10000,
+    "messages": {
+      "loading": [
+        "Comprobando línea eléctrica auxiliar…",
+        "Estabilizando temperatura de nodos internos…",
+        "Sincronizando reloj de la terminal…",
+        "Inicializando búfer de salida CRT…",
+        "Estableciendo enlace seguro con Akasha…",
+        "Verificando voltaje de alimentación…",
+        "Leyendo registro de periféricos del taller…"
+      ],
+      "assembly": [
+        "Ensamblando interfaz de consola…",
+        "Montando marcos lógicos de trabajo…",
+        "Mapeando ranuras de módulos disponibles…",
+        "Calibrando rejilla visual de diagnóstico…",
+        "Vinculando memoria de sesión local…",
+        "Validando sellos de integridad del sistema…",
+        "Sincronizando sectores de control…"
+      ],
+      "completion": [
+        "Secuencia de arranque completada.",
+        "Consola estabilizada y en línea.",
+        "Enlace listo para operación.",
+        "Verificación interna finalizada.",
+        "Acceso habilitado en consola."
+      ]
+    }
+  },
+  "keyConfig": {
+    "finalKey": "IFBNAE · DTUION · LVENIA"
+  },
+  "consoleConfig": {
+    "title": "CONSOLA DE ACCESO · TALLER",
+    "statusLine": "MODO DE EMERGENCIA · ENLACE RESTRINGIDO",
+    "hardwareTag": "",
+    "ui": {
+      "accessButton": "ACCEDER",
+      "greetingPrefix": "BIENVENIDO",
+      "bannerText": "COMPLETA LOS MÓDULOS PARA OBTENER LA LLAVE",
+      "footerNote": "Progreso local vinculado a esta sesión."
+    },
+    "modules": [
+      {
+        "id": "mod-01",
+        "code": "MOD-01",
+        "title": "Energía y Cifrado",
+        "fragment": "IFBNAE",
+        "phases": [
+          { "id": "m1-p1", "title": "Reactivación de Energía" },
+          { "id": "m1-p2", "title": "Calibración de Matriz principal" },
+          { "id": "m1-p3", "title": "Descifrar Autorización Oculta" },
+          { "id": "m1-p4", "title": "Desbloqueo de Cerrojos" }
+        ]
+      },
+      {
+        "id": "mod-02",
+        "code": "MOD-02",
+        "title": "Enlace y Desactivación",
+        "fragment": "DTUION",
+        "phases": [
+          { "id": "m2-p1", "title": "Alineación de Frecuencias" },
+          { "id": "m2-p2", "title": "Reconstrucción de protocolo dañado" },
+          {
+            "id": "m2-p3",
+            "title": "ADVERTENCIA: Acceso no autorizado detectado. Encuentra la manera de desactivar el protocolo con un compañero.",
+            "cooperative": true,
+            "roles": [
+              { "id": "desactivador", "label": "Jugador 1: Desactivador" },
+              { "id": "investigador", "label": "Jugador 2: Investigador" }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mod-03",
+        "code": "MOD-03",
+        "title": "Reactivación y Sonar",
+        "fragment": "LVENIA",
+        "phases": [
+          { "id": "m3-p1", "title": "Identificación de sectores" },
+          { "id": "m3-p2", "title": "Identificación de sectores dañados" },
+          { "id": "m3-p3", "title": "Despliegue de red de búsqueda" },
+          { "id": "m3-p4", "title": "Identificación de elementos protegidos" }
+        ]
+      }
+    ]
+  }
+}

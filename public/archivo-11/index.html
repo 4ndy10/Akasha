@@ -199,6 +199,38 @@
         color: var(--text);
         border-color: var(--border-strong);
       }
+
+      .dev-bypass-wrap {
+        margin-top: 0.9rem;
+        padding-top: 0.75rem;
+        border-top: 1px dashed var(--border-subtle);
+        display: flex;
+        justify-content: center;
+      }
+
+      .dev-bypass-btn {
+        appearance: none;
+        padding: 0.36rem 0.68rem;
+        border-radius: 6px;
+        border: 1px dashed rgba(134, 150, 160, 0.42);
+        background: transparent;
+        color: var(--text-muted);
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        cursor: pointer;
+        transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+      }
+
+      .dev-bypass-btn:hover:not(:disabled) {
+        color: var(--text);
+        border-color: var(--border-strong);
+        background: rgba(255, 255, 255, 0.05);
+      }
+
+      .dev-bypass-btn:disabled {
+        opacity: 0.55;
+        cursor: wait;
+      }
     </style>
   </head>
   <body>
@@ -249,7 +281,7 @@
         app.appendChild(main);
       }
 
-      function renderLockedPrompt() {
+      function renderLockedPrompt(canBypass = false) {
         document.title = 'Archivo cifrado · Terminal Akasha';
         app.replaceChildren();
 
@@ -309,6 +341,36 @@
         actions.append(backLink, submitBtn);
         form.append(label, input, errorEl, actions);
         card.append(eyebrow, title, text, form);
+
+        if (canBypass === true) {
+          const bypassWrap = document.createElement('div');
+          bypassWrap.className = 'dev-bypass-wrap';
+          const bypassBtn = document.createElement('button');
+          bypassBtn.type = 'button';
+          bypassBtn.className = 'dev-bypass-btn';
+          bypassBtn.textContent = 'Omitir código (pruebas)';
+          bypassBtn.addEventListener('click', async () => {
+            bypassBtn.disabled = true;
+            try {
+              const res = await fetch('/api/logs/dev-access', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ action: 'unlock-target', target: 'archivo-11' }),
+              });
+              if (res.ok) {
+                redirectToIntegratedChat();
+                return;
+              }
+            } catch {
+              // Fall through to re-enable
+            }
+            bypassBtn.disabled = false;
+          });
+          bypassWrap.appendChild(bypassBtn);
+          card.appendChild(bypassWrap);
+        }
+
         main.appendChild(card);
         app.appendChild(main);
 
@@ -377,7 +439,7 @@
             redirectToIntegratedChat();
             return;
           }
-          renderLockedPrompt();
+          renderLockedPrompt(data.canBypass === true);
         } catch {
           renderUnauthView('No se pudo conectar con la Terminal Akasha.');
         }

@@ -85,6 +85,8 @@ export function createDevServer() {
         filePath = path.join(root, 'public', 'archivo-11', 'index.html');
       } else if (pathname === '/bitacora-c' || pathname === '/bitacora-c/') {
         filePath = path.join(root, 'public', 'bitacora-c', 'index.html');
+      } else if (pathname === '/consola-acceso' || pathname === '/consola-acceso/') {
+        filePath = path.join(root, 'public', 'consola-acceso', 'index.html');
       } else if (pathname.startsWith('/src/')) {
         filePath = resolveSafe(root, pathname);
       } else if (pathname.startsWith('/data/')) {
